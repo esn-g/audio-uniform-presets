@@ -1,19 +1,14 @@
-"""Tests for ribs_cat_cma.py — CatCMA pyribs adapter."""
+"""Tests for qdexplore/emitters/catcma.py — CatCMA pyribs adapter."""
 
 from __future__ import annotations
 
-import sys
-from pathlib import Path
 
 import numpy as np
 import pytest
 
 # Run from repo root or novelty_search/
-ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
 
-from ribs_cat_cma import (
+from qdexplore.emitters.catcma import (
     CatCMAEvolutionStrategy,
     ParamLayout,
     PatchedCatCMA,

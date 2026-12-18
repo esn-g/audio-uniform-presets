@@ -65,6 +65,9 @@ RUN uv pip install --system --break-system-packages --no-cache \
 #   -v "$(pwd)/data:/workspace/data"
 #   -v "$(pwd)/results:/workspace/results"
 COPY . .
+# Editable install of the qdexplore package (no deps: those come from requirements.txt
+# above) so scripts/*.py can import it from any working directory.
+RUN uv pip install --system --break-system-packages --no-cache --no-deps -e .
 
 ENV DEXED_PATH=/opt/vst3/Dexed.vst3
 ENV PROJECT_ROOT=/workspace

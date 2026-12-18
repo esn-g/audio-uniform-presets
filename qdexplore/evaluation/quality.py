@@ -12,8 +12,8 @@ at the reference octave::
     pitch_objective = exp(-b * z^2 + k * cos(2*pi*z)) / exp(k) * objective_scale
 
 The per-render f0 is the **median framewise F0 from torchcrepe** (voiced
-frames only), computed as one batched GPU call in ``core_render.RenderEngine``
-— see ``crepe_pitch.py``. ``nan`` (no voiced frames) scores 0.
+frames only), computed as one batched GPU call in ``qdexplore.evaluation.render.RenderEngine``
+— see ``pitch.py``. ``nan`` (no voiced frames) scores 0.
 
 Loudness — symmetric sigmoid plateau over integrated loudness (LUFS,
 ITU-R BS.1770 via ``pyloudnorm``, computed inside the render workers)::
@@ -116,7 +116,7 @@ class QualityConfig:
     audibility_scale: float = 1.0  # extra multiplier on loudness in combined quality
     objective_scale: float = 10.0  # max score for each sub-objective
 
-    # torchcrepe (median framewise F0; see crepe_pitch.py)
+    # torchcrepe (median framewise F0; see pitch.py)
     crepe_model: str = "full"
     crepe_hop_ms: float = 8.0
     crepe_fmin: float = 50.0

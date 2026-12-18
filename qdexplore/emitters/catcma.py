@@ -31,7 +31,7 @@ from ribs.emitters.opt import EvolutionStrategyBase
 from ribs.typing import Float, Int
 
 if TYPE_CHECKING:
-    from core_render import ParamSpace
+    from qdexplore.params import ParamSpace
 
 
 @dataclass(frozen=True)

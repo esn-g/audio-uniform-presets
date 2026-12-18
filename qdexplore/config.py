@@ -12,7 +12,7 @@ from pathlib import Path
 
 import yaml
 
-PROJECT_ROOT = Path(__file__).resolve().parent
+PROJECT_ROOT = Path(__file__).resolve().parents[1]  # repo root (configs/, data/, lib/)
 DEFAULT_CONFIG = PROJECT_ROOT / "configs" / "base.yaml"
 
 

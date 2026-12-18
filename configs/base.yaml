@@ -125,6 +125,6 @@ timing_every: 1   # print an avg-per-iteration wall-time breakdown every N iters
 # ── Paths / runtime ───────────────────────────────────────────────────────────
 output_dir: results
 run_name: null            # defaults to "<mode>_<operator>_<ranker>" when null
-start_archive_path: null  # optional warm start (see handcrafted_seed.py)
+start_archive_path: null  # optional warm start (see scripts/handcrafted_seed.py)
 n_workers: 30
 device: auto

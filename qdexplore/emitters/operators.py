@@ -6,7 +6,7 @@
   * ``cma``    — stock :class:`ribs.emitters.EvolutionStrategyEmitter` with
                  ``es="cma_es"`` (Fontaine-style CMA-ME/CMA-MAE, arXiv:1912.02400).
   * ``catcma`` — the same emitter with ``es=CatCMAEvolutionStrategy``
-                 (``ribs_cat_cma.py``): continuous params form the Gaussian,
+                 (``catcma.py``): continuous params form the Gaussian,
                  discrete params are native categoricals. The emitter's full
                  ranker ordering is preserved via rank-position fitness.
   * ``random`` — synth-aware mutation baseline: Gaussian noise on continuous
@@ -28,13 +28,8 @@ import numpy as np
 from ribs.archives import ArchiveBase
 from ribs.emitters import EmitterBase, EvolutionStrategyEmitter
 
-from core_render import (
-    ParamSpace,
-    mutate_continuous,
-    mutate_discrete,
-    sample_uniform_solutions,
-)
-from ribs_cat_cma import CatCMAEvolutionStrategy, ParamLayout
+from qdexplore.params import ParamSpace, mutate_continuous, mutate_discrete, sample_uniform_solutions
+from qdexplore.emitters.catcma import CatCMAEvolutionStrategy, ParamLayout
 
 
 # ===================================================================

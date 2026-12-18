@@ -1,8 +1,8 @@
 """Equivalence test for ``ClapAudioFe``'s vectorized fast forward path.
 
-``clap_audio_fe.ClapAudioFe.forward`` bypasses ``laion_clap``'s public
+``qdexplore.evaluation.clap.ClapAudioFe.forward`` bypasses ``laion_clap``'s public
 ``CLAP_Module.get_audio_embedding_from_data`` for speed (see the module
-docstring in ``clap_audio_fe.py`` for why). This test confirms that bypass
+docstring in ``qdexplore/evaluation/clap.py`` for why). This test confirms that bypass
 still produces (near-)identical embeddings to the original public-API call,
 using the *same* loaded model weights for both paths so any difference is
 attributable purely to the vectorization, not the checkpoint. This matters
@@ -18,16 +18,12 @@ that checkpoint is a large binary not always available (e.g. a fresh
 
 from __future__ import annotations
 
-import sys
-from pathlib import Path
-
 import numpy as np
 import pytest
 import yaml
 
-ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
+from qdexplore.config import PROJECT_ROOT as ROOT
+
 
 pytest.importorskip("laion_clap")
 torch = pytest.importorskip("torch")
@@ -44,7 +40,7 @@ if not _CHECKPOINT.exists():
         allow_module_level=True,
     )
 
-from clap_audio_fe import ClapAudioFe  # noqa: E402
+from qdexplore.evaluation.clap import ClapAudioFe  # noqa: E402
 
 _RENDER_SR = int(_BASE_CFG.get("sample_rate", 32_000))
 

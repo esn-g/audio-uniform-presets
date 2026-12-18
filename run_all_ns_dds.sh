@@ -39,7 +39,7 @@ fi
 
 # "<config file>:<run_name>:<mode>" — run_name/mode mirror qd_explore.py's
 # defaults (run_name: null -> "<mode>_<operator>_<ranker>"; see
-# search_modes.py DEFAULT_RANKERS for configs that leave `ranker` unset).
+# qdexplore/archives/modes.py DEFAULT_RANKERS for configs that leave `ranker` unset).
 CONFIGS=(
   # NS + CMA-ES
   "ns_cma_nov.yaml:ns_cma_nov:ns"

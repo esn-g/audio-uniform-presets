@@ -9,7 +9,7 @@ run uses (``pca_model_path``), so seeded rows land in the run's measure space.
 Usage (reads all paths, synth name and exclusions from the same YAML as qd_explore.py;
 ``extends:`` chains are resolved):
 
-    python3 handcrafted_seed.py --config configs/base.yaml
+    python3 scripts/handcrafted_seed.py --config configs/base.yaml
 
 Any flag (``--out``, ``--pca-joblib``, ``--embeddings-pkl``) overrides the config value when specified.
 """
@@ -26,8 +26,9 @@ import numpy as np
 import torch
 from sklearn.decomposition import PCA
 
-from config import DEFAULT_CONFIG, load_config, resolve_path
-from core_render import PresetHelper, load_presets_json  # also puts lib/ on sys.path
+from qdexplore.config import DEFAULT_CONFIG, load_config, resolve_path
+# qdexplore.synth must come first: importing it puts lib/ on sys.path.
+from qdexplore.synth import PresetHelper, load_presets_json
 
 
 def _load_pca(pca_joblib_path: Path) -> PCA:

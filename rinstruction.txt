@@ -34,10 +34,10 @@ docker build --rm -t eriknord_novelty .
 # ── Offline prep (host, before docker run) ────────────────────────────────────
 #
 #   # Train/cache a PCA of the configured dimensionality:
-#   python3 build_pca.py --config configs/base.yaml
+#   python3 scripts/build_pca.py --config configs/base.yaml
 #
 #   # Optional warm-start archive:
-#   python3 handcrafted_seed.py --config configs/base.yaml
+#   python3 scripts/handcrafted_seed.py --config configs/base.yaml
 
 
 # ── Run an experiment ─────────────────────────────────────────────────────────

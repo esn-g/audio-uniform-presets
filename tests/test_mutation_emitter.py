@@ -5,13 +5,8 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from core_render import (
-    ParamSpace,
-    mutate_continuous,
-    mutate_discrete,
-    sample_uniform_solutions,
-)
-from operators import RandomEmitter
+from qdexplore.params import ParamSpace, mutate_continuous, mutate_discrete, sample_uniform_solutions
+from qdexplore.emitters.operators import RandomEmitter
 
 
 def _test_space() -> ParamSpace:

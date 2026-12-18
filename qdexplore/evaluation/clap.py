@@ -1,4 +1,4 @@
-"""CLAP audio feature extractor for ``qd_explore.py`` (``core_render.RenderEngine``).
+"""CLAP audio feature extractor for ``qd_explore.py`` (``qdexplore.evaluation.render.RenderEngine``).
 
 Wraps ``laion_clap.CLAP_Module`` behind a plain tensor-in / tensor-out interface:
 

@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "qdexplore"
+version = "0.1.0"
+description = "Quality-Diversity exploration of Dexed sound space via CLAP embeddings"
+requires-python = ">=3.11"
+# Runtime dependencies live in requirements.txt (the Docker image installs those).
+
+[tool.setuptools.packages.find]
+include = ["qdexplore*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

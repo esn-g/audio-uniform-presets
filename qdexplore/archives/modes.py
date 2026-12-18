@@ -1,7 +1,7 @@
 """Archive factory + save/seed helpers for ``qd_explore.py``.
 
 Search modes are pure archive configuration — ranking, selection and restarts
-live in pyribs ``EvolutionStrategyEmitter`` (see ``operators.py``):
+live in pyribs ``EvolutionStrategyEmitter`` (see ``qdexplore.emitters.operators``):
 
   * ``ns``      — ``BoundedProximityArchive``; default ``local_competition=False``
                   (diversity only, zero objective). With ranker ``2imp``,
@@ -31,9 +31,9 @@ import numpy as np
 
 from ribs.archives import ArchiveBase, DensityArchive
 
-from bounded_proximity_archive import BoundedProximityArchive
-from cvt_setup import get_or_make_centroids, make_cvt_archive
-from runio import atomic_save_npz, npz_field
+from qdexplore.archives.proximity import BoundedProximityArchive
+from qdexplore.archives.cvt import get_or_make_centroids, make_cvt_archive
+from qdexplore.runio import atomic_save_npz, npz_field
 
 MODES = ("ns", "nslc", "ns-cvt", "cma-mae", "dds")
 
@@ -398,7 +398,7 @@ def archive_add_fields(
 def load_start_archive_npz(path: str | Path) -> tuple[
     np.ndarray, np.ndarray, np.ndarray, np.ndarray | None, np.ndarray | None,
 ]:
-    """Read a start archive (see ``handcrafted_seed.py``).
+    """Read a start archive (see ``scripts/handcrafted_seed.py``).
 
     Returns ``(presets, objectives, measures, clap, audible)``; ``clap`` and
     ``audible`` are ``None`` when the file does not carry them.

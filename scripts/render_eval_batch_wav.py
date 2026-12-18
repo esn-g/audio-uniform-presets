@@ -2,7 +2,7 @@
 """Render WAVs from ``eval_batch_*.npz`` / archive ``.npz`` or HCP presets ``.json``
 (weighted random subset).
 
-Renders exactly like ``qd_explore.py`` (``core_render.make_preset_renderer``):
+Renders exactly like ``qd_explore.py`` (``qdexplore.synth.make_preset_renderer``):
 Dexed via ``PresetRenderer`` with ``convert_to_mono=True``, no normalization,
 ``fadeout_in_sec=0.1``. Synth name, Dexed exclusions and audio settings
 (sample rate, render length, MIDI note / velocity / duration) come from
@@ -31,13 +31,9 @@ from dotenv import load_dotenv
 from scipy.io import wavfile
 from tqdm import tqdm
 
-from config import DEFAULT_CONFIG, PROJECT_ROOT, load_config
-from core_render import (  # also puts lib/ on sys.path
-    PresetHelper,
-    PresetRenderer,
-    load_presets_json,
-    make_preset_renderer,
-)
+from qdexplore.config import DEFAULT_CONFIG, PROJECT_ROOT, load_config
+# qdexplore.synth must come first: importing it puts lib/ on sys.path.
+from qdexplore.synth import PresetHelper, PresetRenderer, load_presets_json, make_preset_renderer
 from utils.synth.hcp_processor import ProcessHCPresets  # noqa: E402
 
 warnings.filterwarnings("ignore", message=".*stft with return_complex.*")

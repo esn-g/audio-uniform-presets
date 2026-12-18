@@ -1,19 +1,14 @@
-"""Tests for the pitch×loudness quality objective (quality.py) and the
-batched torchcrepe median-F0 estimator (crepe_pitch.py)."""
+"""Tests for the pitch×loudness quality objective (qdexplore/evaluation/quality.py) and the
+batched torchcrepe median-F0 estimator (qdexplore/evaluation/pitch.py)."""
 
 from __future__ import annotations
 
-import sys
-from pathlib import Path
 
 import numpy as np
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
 
-from quality import (  # noqa: E402
+from qdexplore.evaluation.quality import (  # noqa: E402
     QualityConfig,
     audible_by_peak_dbfs,
     combined_quality,
@@ -142,7 +137,7 @@ def _sine(freq_hz: float, duration_sec: float, sr: int) -> np.ndarray:
 def test_crepe_median_f0_on_sine():
     pytest.importorskip("torchcrepe")
     torch = pytest.importorskip("torch")
-    from crepe_pitch import CrepePitchEstimator
+    from qdexplore.evaluation.pitch import CrepePitchEstimator
 
     render_sr = 32_000
     sine = _sine(220.0, 2.0, render_sr)
@@ -174,7 +169,7 @@ def test_crepe_median_f0_on_sine():
 def test_crepe_pool_matches_single_estimator():
     pytest.importorskip("torchcrepe")
     torch = pytest.importorskip("torch")
-    from crepe_pitch import CrepePitchEstimator, CrepePitchPool
+    from qdexplore.evaluation.pitch import CrepePitchEstimator, CrepePitchPool
 
     render_sr = 32_000
     batch_np = np.stack([
@@ -215,7 +210,7 @@ def test_crepe_pool_matches_single_estimator():
 
 
 def test_resolve_crepe_devices():
-    from crepe_pitch import resolve_crepe_devices
+    from qdexplore.evaluation.pitch import resolve_crepe_devices
 
     assert resolve_crepe_devices(None, "cuda:0") == []
     assert resolve_crepe_devices("main", "cuda:0") == []

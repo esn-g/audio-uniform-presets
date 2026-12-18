@@ -1,21 +1,21 @@
 """Build (train + cache) a PCA model of a chosen dimensionality, without running
 a search.
 
-``core_render.get_or_train_pca`` trains and caches a ``{pca, ranges}`` joblib
+``qdexplore.evaluation.pca.get_or_train_pca`` trains and caches a ``{pca, ranges}`` joblib
 only when the target file does not already exist. So creating a PCA of a new
 dimension is just: pick a new ``--out`` path (and ``--n-dims``) and run this.
 
 Usage (on the server, from novelty_search/):
 
     # Train a 8-D PCA from the embeddings listed in the config, to a new file:
-    python3 build_pca.py --config configs/base.yaml --n-dims 8 \
+    python3 scripts/build_pca.py --config configs/base.yaml --n-dims 8 \
         --out data/pca/pca_model_clap_8d.joblib
 
     # Use the config's own n_pca_dims / pca_model_path as-is:
-    python3 build_pca.py --config configs/experiments/nslc_catcma.yaml
+    python3 scripts/build_pca.py --config configs/experiments/nslc_catcma_2imp.yaml
 
     # Overwrite an existing cache (e.g. to retrain after changing embeddings):
-    python3 build_pca.py --config configs/base.yaml --n-dims 8 \
+    python3 scripts/build_pca.py --config configs/base.yaml --n-dims 8 \
         --out data/pca/pca_model_clap_8d.joblib --force
 
 Then point an experiment at it by overriding two keys in its YAML:
@@ -31,8 +31,8 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-import core_render
-from config import DEFAULT_CONFIG, load_config, resolve_path
+from qdexplore.config import DEFAULT_CONFIG, load_config, resolve_path
+from qdexplore.evaluation.pca import get_or_train_pca
 
 
 def main() -> None:
@@ -63,7 +63,7 @@ def main() -> None:
     if out.exists():
         print(f"NOTE: {out} already exists; loading it (pass --force or a new --out to retrain).")
 
-    pca, ranges = core_render.get_or_train_pca(out, embedding_paths, n_dims)
+    pca, ranges = get_or_train_pca(out, embedding_paths, n_dims)
     print(f"\nDone. PCA n_components_={pca.n_components_}, "
           f"total explained variance={float(pca.explained_variance_ratio_.sum()):.4f}")
     print(f"Measure ranges ({len(ranges)} dims) written alongside PCA in {out}")

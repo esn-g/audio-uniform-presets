@@ -13,16 +13,13 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
 
 from ribs.schedulers import Scheduler
 
-from bounded_proximity_archive import BoundedProximityArchive
-from cvt_setup import SafeRestartCVTArchive, get_or_make_centroids
+from qdexplore.archives.proximity import BoundedProximityArchive
+from qdexplore.archives.cvt import SafeRestartCVTArchive, get_or_make_centroids
 from ribs.archives import CVTArchive
-from search_modes import (
+from qdexplore.archives.modes import (
     DensityArchiveWithRestarts,
     archive_add_fields,
     make_archives,
@@ -38,7 +35,7 @@ RANGES = [(-4.0, 4.0)] * MEASURE_DIM
 
 
 def _toy_space():
-    from core_render import ParamSpace
+    from qdexplore.params import ParamSpace
 
     return ParamSpace(
         n_params=N_PARAMS,
@@ -277,9 +274,9 @@ def _synthetic_eval(solutions: np.ndarray, rng: np.random.Generator):
 
 
 def _run_combo(mode, ranker, operator, tmp_path, n_iters=4):
-    from operators import make_emitters
-    from qd_explore import tell_with_info
-    from search_modes import mode_uses_quality
+    from qdexplore.emitters.operators import make_emitters
+    from qdexplore.engine import tell_with_info
+    from qdexplore.archives.modes import mode_uses_quality
 
     archives = _make(mode, tmp_path, ranker=ranker)
     emitters = make_emitters(

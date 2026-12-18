@@ -2,20 +2,15 @@
 
 from __future__ import annotations
 
-import sys
-from pathlib import Path
 
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
 
 from ribs.archives import GridArchive
 from ribs.emitters import EvolutionStrategyEmitter
 from ribs.schedulers import Scheduler
 
-from ribs_cat_cma import CatCMAEvolutionStrategy, ParamLayout
+from qdexplore.emitters.catcma import CatCMAEvolutionStrategy, ParamLayout
 
 
 def _toy_layout() -> ParamLayout:
