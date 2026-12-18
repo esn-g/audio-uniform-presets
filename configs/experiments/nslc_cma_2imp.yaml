@@ -1,0 +1,6 @@
+# NSLC + CMA-ES, TwoStageImprovementRanker (status, then improvement value).
+# Uses pitch*loudness quality as the objective.
+extends: ../base.yaml
+mode: nslc
+operator: cma
+ranker: 2imp

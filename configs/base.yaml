@@ -1,0 +1,130 @@
+# Base config for qd_explore.py. Experiment files under configs/experiments/
+# set `extends: ../base.yaml` and override only `mode`, `operator`, and tweaks.
+# All paths are relative to the novelty_search/ script directory unless absolute.
+
+# ── Search selection (overridden per experiment) ───────────────────────────────
+mode: ns          # ns | nslc | ns-cvt | cma-mae | dds
+operator: cma     # cma | catcma | random | uniform
+# pyribs ranker for the ES emitters. null = per-mode default
+# (ns: nov, nslc: 2imp, ns-cvt: 2imp, cma-mae: imp, dds: density).
+# Allowed: ns → nov|rd|2imp; nslc → 2imp|2rd|nslc; ns-cvt → 2imp|imp|rd; cma-mae → imp|2imp; dds → density.
+ranker: null
+seed: 42
+
+# ── Audio render ────────────────────────────────────────────────────────────
+sample_rate: 32000
+render_duration: 5.0
+midi_note: 60
+midi_velocity: 100
+midi_duration: 2.0
+
+# ── Audio feature extractor (CLAP) ────────────────────────────────────────────
+audio_fe:
+  type: clap
+  clap_checkpoint: checkpoints/630k-audioset-best.pt
+  clap_sample_rate: 48000
+  clap_enable_fusion: false
+  # HTSAT activation memory scales with chunk rows; 512 peaks ~15 GB on cuda:0.
+  clap_forward_chunk_size: 540
+
+# ── PCA (must match the feature extractor) ────────────────────────────────────
+n_pca_dims: 32
+pca_model_path: data/pca/pca_model_clap.joblib
+embedding_paths:
+  - data/embeddings/32khzClapEmbeddingsTUNEandMIDDLEC.pkl
+  
+# ── Synth / exclusions ────────────────────────────────────────────────────────
+synth_name: dexed
+dexed_exclusions:
+  - cutoff
+  - resonance
+  - output
+#  - master_tune_adj removed from exclusions 14 july
+  - "*_key_sync"
+#  - middle_c removed from exclusions 14 july
+  - "*_switch"
+  - "*_break_point"
+  - "*_scale_depth"
+  - "*_key_scale"
+  - "*_rate_scaling"
+  - "*_key_velocity"
+  - op1_eg_level_4
+  - op2_eg_level_4
+  - op3_eg_level_4
+  - op4_eg_level_4
+  - op5_eg_level_4
+  - op6_eg_level_4
+
+# ── Novelty / NSLC (ProximityArchive) ─────────────────────────────────────────
+k_neighbors: 15
+novelty_threshold: 0.4
+
+# ── Emitters (pyribs EvolutionStrategyEmitter) ────────────────────────────────
+n_emitters: 30         # independent emitters per run
+batch_size: 36         # samples per emitter per iteration
+sigma0: 0.1            # initial CMA / catCMA step size
+cma_unbounded: true    # CMA samples in R^n; ParamPostprocessor clips for the synth
+mutation_sigma: 0.05   # Gaussian std on continuous params for the `random` emitter
+cat_mutation_prob: 0.05 # per-discrete-parameter mutation probability (`random` emitter)
+selection_rule: mu     # mu for both cma and catcma (catcma cannot honor "filter")
+restart_rule: no_improvement  # restart when a batch adds nothing (or "basic" / int)
+
+# ── CMA-MAE (mode: cma-mae, annealed CVT + elitist result CVT) ───────────────
+cvt_cells: 100000              # 100_000–1_000_000 random-uniform centroids
+cvt_seed: 42                   # centroid cache key; keep fixed across compared runs
+cvt_learning_rate: 0.01        # threshold annealing alpha (Fontaine & Nikolaidis 2023)
+cvt_threshold_min: 0.0         # initial soft threshold for all cells
+cvt_nearest_neighbors: scipy_kd_tree  # scipy_kd_tree | brute_force | sklearn_nn
+cvt_chunk_size: null           # brute_force distance chunking (solutions per chunk)
+store_clap: true               # drop to false to save RAM at 1M cells (~2 GB clap)
+centroid_dir: data/centroids   # .npy cache, keyed by (cells, dims, seed)
+
+# ── KDE-DDS (mode: dds, DensityArchive + proximity result store) ──────────────
+dds_buffer_size: 100000  # reservoir buffer of measures for the KDE
+dds_bandwidth: 0.1      # Gaussian kernel bandwidth in PCA measure units
+
+# ── Quality (used by nslc and cma-mae) ────────────────────────────────────────
+# quality = pitch × loudness  (each max objective_scale)
+quality:
+  # Pitch objective: exp(-b*z^2 + k*cos(2*pi*z)) / exp(k), z = log2(f0/ref).
+  # Gaussian-comb peaking at every octave of ref (C4); max objective_scale at ref.
+  pitch_ref_hz: 261.63
+  pitch_b: 0.3
+  pitch_k: 5.992
+  # f0 = median voiced framewise F0 from torchcrepe (batched GPU calls).
+  crepe_model: full           # tiny | full
+  crepe_hop_ms: 8.0
+  crepe_fmin: 50.0
+  crepe_fmax: 2006.0          # clamped to torchcrepe.MAX_FMAX at runtime
+  crepe_decoder: argmax       # argmax | weighted_argmax | viterbi (viterbi = slow CPU)
+  # CNN rows per forward pass across all files. CREPE full peaks at ~2.5 MB
+  # of live activations per row, so per-pass VRAM ~ 2.5x this value in MB:
+  # 4096 ~ 10 GB (safe on 24 GB; 8192 ~ 20 GB OOM'd on the 24 GB cards).
+  crepe_batch_rows: 8912
+  crepe_periodicity_threshold: 0.21
+  # Pitch devices: "auto" = all visible CUDA devices except the main (CLAP)
+  # one, as a persistent worker pool overlapped with the CLAP forward.
+  # Explicit: "1,2" or "cuda:1,cuda:2". null = in-process on the main device.
+  crepe_devices: auto
+  # Audibility flag: clip stored in archive with audible=1 when LUFS >= this.
+  audible_lufs_threshold: -55.0
+  # Loudness objective: expit(c*(x-lo)) - expit(c*(x-hi)) over integrated
+  # loudness (LUFS, BS.1770 via pyloudnorm in the render workers).
+  lufs_lo: -50.0
+  lufs_hi: -10.0
+  lufs_c: 0.7
+  audibility_scale: 1.0   # extra loudness multiplier in combined quality
+  objective_scale: 10.0   # max score for each sub-objective
+
+# ── Iterations / logging ──────────────────────────────────────────────────────
+n_iterations: 250
+log_every: 1
+checkpoint_every: 1000
+timing_every: 1   # print an avg-per-iteration wall-time breakdown every N iters (0 = off)
+
+# ── Paths / runtime ───────────────────────────────────────────────────────────
+output_dir: results
+run_name: null            # defaults to "<mode>_<operator>_<ranker>" when null
+start_archive_path: null  # optional warm start (see handcrafted_seed.py)
+n_workers: 30
+device: auto

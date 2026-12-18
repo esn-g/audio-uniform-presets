@@ -1,0 +1,8 @@
+# KDE-DDS + CMA-ES: DensityArchive ranking (density descent), elites stored in
+# a proximity result archive (same npz format as ns runs). Diversity-only.
+# Note: DensityArchive reports every add as status=2, so `no_improvement`
+# never fires here — restarts come from the ES's internal stop conditions.
+extends: ../base.yaml
+mode: dds
+operator: cma
+ranker: density

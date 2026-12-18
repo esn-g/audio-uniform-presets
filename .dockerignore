@@ -1,0 +1,12 @@
+# Mounted at runtime (never baked — edit on the host, no rebuild needed):
+configs/
+data/
+results/
+# Dev-only / archived:
+deprecated/
+tests/
+.pytest_cache/
+__pycache__/
+*.pyc
+.DS_Store
+rinstruction.txt

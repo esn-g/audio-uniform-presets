@@ -1,0 +1,5 @@
+# Brute-force baseline: uniform parameter-space sampling + novelty-threshold
+# admission (feedback-free control, budget-matched to the ns/nslc runs). Quality unused.
+extends: ../base.yaml
+mode: ns
+operator: uniform

@@ -1,0 +1,6 @@
+# Novelty search + catCMA, RandomDirectionRanker (directions scaled by the
+# PCA measure ranges on BoundedProximityArchive).
+extends: ../base.yaml
+mode: ns
+operator: catcma
+ranker: rd

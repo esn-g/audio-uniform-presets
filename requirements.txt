@@ -1,0 +1,39 @@
+dawdreamer
+joblib
+# laion-clap runtime deps (laion-clap itself installed with --no-deps in Dockerfile)
+braceexpand
+ftfy
+h5py
+progressbar
+regex
+soundfile
+tqdm
+wandb
+# Pin to the 0.2.x line: unpinned, pip backtracks into webdataset 0.1.x which
+# depends on the dead `objio` package (ResolutionImpossible); 1.x breaks the
+# 0.2-era API that laion-clap imports against.
+webdataset>=0.2.86,<0.3
+wget
+# CLAP/HTSAT model deps
+einops
+timm
+# audio + ML stack
+librosa>=0.11,<0.12
+# ribs>=0.11 requires numpy>=2.0; cap <2.3 to stay within numba's (via librosa)
+# supported window. laion-clap (--no-deps) does not constrain numpy here.
+numpy>=2.0,<2.3
+python-dotenv
+pyyaml
+# ProximityArchive local_competition + NSLCRanker need >=0.11.0 (icaros-usc/pyribs#690).
+ribs>=0.11.0
+scikit-learn>=1.5,<1.7
+# scipy 1.14.x ships cp312 wheels and supports numpy 2.x (no source build).
+scipy>=1.14,<1.16
+torchlibrosa
+transformers>=4.51.3
+# qd_explore.py quality objective: batched GPU pitch (torchcrepe, model weights
+# bundled in the wheel — no runtime download) + BS.1770 loudness (pyloudnorm).
+torchcrepe>=0.0.24
+pyloudnorm>=0.1.1
+# mixed-variable catCMA
+cmaes>=0.11.0

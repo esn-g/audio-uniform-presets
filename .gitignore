@@ -1,0 +1,33 @@
+# ── Python ──────────────────────────────
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+.venv/
+venv/
+
+# ── OS / editor ─────────────────────────
+.DS_Store
+.vscode/
+.idea/
+
+# ── Local environment (machine-specific paths) ──
+.env
+
+# ── Run outputs (live on the server; can be regenerated) ──
+results/
+*.log
+
+# ── Generated caches ────────────────────
+data/centroids/
+hf_hub_cache/
+torch_hub_cache/
+numba_cache/
+
+# ── Large data / model weights ──────────
+data/embeddings/
+checkpoints/*.pt
+checkpoints/*.pth
+
+# ── Accidental absolute-path output ─────
+/Users/

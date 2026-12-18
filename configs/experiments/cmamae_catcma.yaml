@@ -1,0 +1,6 @@
+# CMA-MAE + catCMA: annealed CVT (iteration) + elitist CVT (result), random
+# centroids, ImprovementRanker. Uses pitch*loudness quality as the objective.
+extends: ../base.yaml
+mode: cma-mae
+operator: catcma
+ranker: imp

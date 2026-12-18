@@ -1,0 +1,8 @@
+# Archive comparison: elitist 1M-cell CVT NS + catCMA + TwoStageImprovementRanker.
+# Diversity-only (zero objective); nov ranker is incompatible with CVTArchive.
+extends: ../base.yaml
+mode: ns-cvt
+operator: catcma
+ranker: 2imp
+cvt_cells: 1000000
+n_iterations: 250

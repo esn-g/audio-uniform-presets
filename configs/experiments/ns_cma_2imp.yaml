@@ -1,0 +1,6 @@
+# Novelty search + CMA-ES, TwoStageImprovementRanker (status, then value).
+# Constant zero objective (diversity-only; unlike nslc_*_2imp quality runs).
+extends: ../base.yaml
+mode: ns
+operator: cma
+ranker: 2imp

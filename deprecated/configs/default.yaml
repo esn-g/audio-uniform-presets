@@ -1,0 +1,84 @@
+# Novelty Search default configuration (MN04 feature extractor).
+# All paths are relative to the novelty_search/ script directory unless absolute.
+
+# ── Audio render ──────────────────────────────────────────────────────────────
+sample_rate: 32000
+render_duration: 5.0
+midi_note: 60
+midi_velocity: 100
+midi_duration: 2.0
+audible_peak_dbfs: -22.5
+
+# ── Quality gates ─────────────────────────────────────────────────────────────
+temporal_centroid_gate: true
+temporal_centroid_max_sec: 1.8   # reject if temporal centroid >= this (seconds)
+
+harm_f0_mean_gate: true
+harm_f0_mean_max_hz: 500.0       # reject if mean harmonic f0 >= this (Hz)
+
+# ── Audio feature extractor ───────────────────────────────────────────────────
+audio_fe:
+  type: mn04          # mn04 | clap
+
+# ── PCA ───────────────────────────────────────────────────────────────────────
+n_pca_dims: 12
+pca_model_path: data/pca/pca_model_mn04.joblib
+embedding_paths:
+  - "/data/embeddings/CLAP48khz32kParam__100_audio_embeddings.pkl"
+
+# ── Synth / exclusions ────────────────────────────────────────────────────────
+synth_name: dexed
+dexed_exclusions:
+  - cutoff
+  - resonance
+  - output
+  - master_tune_adj
+  - "*_key_sync"
+  - middle_c
+  - "*_switch"
+  - "*_break_point"
+  - "*_scale_depth"
+  - "*_key_scale"
+  - "*_rate_scaling"
+  - "*_key_velocity"
+  - op1_eg_level_4
+  - op2_eg_level_4
+  - op3_eg_level_4
+  - op4_eg_level_4
+  - op5_eg_level_4
+  - op6_eg_level_4
+
+# ── pyribs / CMA-ES ───────────────────────────────────────────────────────────
+k_neighbors: 15
+novelty_threshold: 2
+n_emitters: 30
+batch_size: 36
+# Initial CMA-ES step size. With cma_unbounded=true, CMA samples in R^n and
+# ParamPostprocessor clips to [0,1] before rendering — sigma0 can be larger
+# without stalling ask(). With cma_unbounded=false, pyribs resamples out-of-box
+# proposals; keep sigma0 small relative to the box.
+sigma0: 0.05
+cma_unbounded: true
+n_iterations: 10000
+n_result_cvt_cells: 15000
+
+# ── Logging ───────────────────────────────────────────────────────────────────
+log_every: 1
+checkpoint_every: 1000
+# If > 0, print novelty percentiles every N iterations to help tune
+# novelty_threshold. Set to 0 to disable.
+novelty_diag_every: 0
+# Log audible proximity-archive inserts to eval_batch_*.npz.
+save_eval_batch_npz: true
+
+# ── Paths (null disables) ─────────────────────────────────────────────────────
+output_dir: results
+# Warm-start archive built offline with handcrafted_seed.py. Set to null for a
+# cold start. Must use the same pca_model.joblib and feature extractor.
+start_archive_path: data/start-archives/start_archive_mn04.npz
+
+# ── Runtime (null = auto-detect) ──────────────────────────────────────────────
+# n_workers: null uses min(cpu_count - 4, 32).
+n_workers: null
+# device: auto selects mps > cuda > cpu.
+device: auto
