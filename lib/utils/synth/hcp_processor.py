@@ -80,12 +80,8 @@ class ProcessHCPresets:
         self.rms_range = rms_range
 
         if path_to_plugin is None:
-            if preset_helper.synth_name == "talnm":
-                path_to_plugin = os.environ["TALNM_PATH"]
-            elif preset_helper.synth_name == "dexed":
+            if preset_helper.synth_name == "dexed":
                 path_to_plugin = os.environ["DEXED_PATH"]
-            elif preset_helper.synth_name == "diva":
-                path_to_plugin = os.environ["DIVA_PATH"]
             else:
                 raise NotImplementedError()
 
@@ -94,7 +90,7 @@ class ProcessHCPresets:
         if not plugin_file.exists():
             raise FileNotFoundError(
                 f"Plugin path does not exist: {plugin_file}. "
-                "Update DEXED_PATH/DIVA_PATH/TALNM_PATH in .env to a valid plugin file."
+                "Update DEXED_PATH in .env to a valid plugin file."
             )
 
         self.renderer = PresetRenderer(

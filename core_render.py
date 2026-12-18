@@ -2,9 +2,8 @@
 
 Extracted and cleaned from the old ``lehman.py`` engine (removed; see git history):
 
-  * ``lib/`` path + stub-package setup (so vendored ``utils.synth`` and
-    ``models.audio.efficientat`` import without dragging in heavy optional models).
-  * Audio feature extractor factory (``mn04`` | ``clap``).
+  * ``lib/`` path setup (so the vendored ``utils.synth`` package imports).
+  * Audio feature extractor factory (CLAP).
   * PCA load/train + measure-range helpers.
   * ``ParamPostprocessor`` (clip continuous, snap discrete to nearest valid value).
   * ``ParamSpace`` describing the continuous/categorical layout for catCMA.
@@ -26,7 +25,6 @@ import multiprocessing
 import os
 import sys
 import time
-import types
 import warnings
 from dataclasses import dataclass
 from pathlib import Path
@@ -41,7 +39,7 @@ warnings.filterwarnings("ignore", message=".*torch.cuda.amp.autocast.*")
 from sklearn.decomposition import PCA
 
 # ---------------------------------------------------------------------------
-# lib/ path + stub packages
+# lib/ path (vendored synth code)
 # ---------------------------------------------------------------------------
 SCRIPT_DIR = Path(__file__).resolve().parent
 LIB_DIR = SCRIPT_DIR / "lib"
@@ -49,17 +47,6 @@ if str(LIB_DIR) not in sys.path:
     sys.path.insert(0, str(LIB_DIR))
 os.environ.setdefault("PROJECT_ROOT", str(SCRIPT_DIR))
 
-for _pkg_name, _pkg_dir in [
-    ("models", LIB_DIR / "models"),
-    ("models.audio", LIB_DIR / "models" / "audio"),
-]:
-    if _pkg_name not in sys.modules:
-        _stub = types.ModuleType(_pkg_name)
-        _stub.__path__ = [str(_pkg_dir)]
-        _stub.__package__ = _pkg_name
-        sys.modules[_pkg_name] = _stub
-
-from models.audio.efficientat.efficientat_wrapper import mn04  # noqa: E402
 from utils.synth import PresetHelper, PresetRenderer  # noqa: E402
 
 
@@ -68,15 +55,9 @@ from utils.synth import PresetHelper, PresetRenderer  # noqa: E402
 # ===================================================================
 
 def build_audio_fe(cfg: dict, device: str, sample_rate: int) -> torch.nn.Module:
-    """Instantiate the configured audio feature extractor (``mn04`` | ``clap``)."""
+    """Instantiate the configured audio feature extractor (only ``clap``)."""
     fe_cfg = cfg.get("audio_fe", {}) or {}
-    fe_type = fe_cfg.get("type", "mn04")
-
-    if fe_type == "mn04":
-        fe = mn04()
-        fe.to(device)
-        fe.eval()
-        return fe
+    fe_type = fe_cfg.get("type", "clap")
 
     if fe_type == "clap":
         from clap_audio_fe import ClapAudioFe
@@ -94,7 +75,10 @@ def build_audio_fe(cfg: dict, device: str, sample_rate: int) -> torch.nn.Module:
         fe.eval()
         return fe
 
-    raise ValueError(f"Unknown audio_fe type: {fe_type!r}. Expected 'mn04' or 'clap'.")
+    raise ValueError(
+        f"Unknown audio_fe type: {fe_type!r}. Only 'clap' is supported "
+        "(mn04 was removed; see git history)."
+    )
 
 
 # ===================================================================

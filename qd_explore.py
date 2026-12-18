@@ -1,6 +1,6 @@
 """QD encoding-space explorer.
 
-A single, config-driven engine for exploring PCA-reduced CLAP (or MN04) audio
+A single, config-driven engine for exploring PCA-reduced CLAP audio
 embedding space with Quality-Diversity. One run = one ``(mode, operator, ranker)``
 cell:
 
@@ -163,7 +163,7 @@ def run(cfg: dict) -> None:
           f"categorical={space.n_categorical})")
 
     # 3. Audio FE (embedding dim for archive CLAP storage) ----------------
-    fe_type = (cfg.get("audio_fe", {}) or {}).get("type", "mn04")
+    fe_type = (cfg.get("audio_fe", {}) or {}).get("type", "clap")
     print(f"Loading {fe_type.upper()} audio model on {device}...")
     audio_fe = build_audio_fe(cfg, device, int(cfg["sample_rate"]))
 

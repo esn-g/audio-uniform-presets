@@ -30,7 +30,7 @@ class PresetHelper:
 
     def __init__(
         self,
-        synth_name: str = "talnm",
+        synth_name: str = "dexed",
         parameters_to_exclude: Sequence[str] = (),
     ):
         """
@@ -44,10 +44,10 @@ class PresetHelper:
             during the data generation process and are not inputs to the preset encoder. Can be the full name or a pattern
             that appears at the {begining, end}. In the latter, the pattern must be {followed, preceded} by a "*". (default: ())
         """
-        if synth_name in ["talnm", "dexed", "diva"]:
+        if synth_name == "dexed":
             parameters = getattr(src.data.synths, synth_name).SYNTH_PARAMETERS
         else:
-            raise NotImplementedError()
+            raise NotImplementedError(f"Only 'dexed' is vendored, got {synth_name!r}")
 
         self._synth_name = synth_name
         self._parameters = parameters
@@ -263,89 +263,3 @@ class PresetHelper:
                     grouped_parameters["discrete"][type_key][vw_key] = [i]
 
         return grouped_parameters
-
-
-if __name__ == "__main__":
-    SYNTH = "talnm"
-
-    if SYNTH == "talnm":
-        PARAMETERS_TO_EXCLUDE_STR = (
-            "master_volume",
-            "voices",
-            "lfo_1_sync",
-            "lfo_1_keytrigger",
-            "lfo_2_sync",
-            "lfo_2_keytrigger",
-            "envelope*",
-            "portamento*",
-            "pitchwheel*",
-            "delay*",
-        )
-
-    elif SYNTH == "diva":
-        PARAMETERS_TO_EXCLUDE_STR = (
-            "main:output",
-            "vcc:*",
-            "opt:*",
-            "scope1:*",
-            "clk:*",
-            "arp:*",
-            "plate1:*",
-            "delay1:*",
-            "chrs2:*",
-            "phase2:*",
-            "rtary2:*",
-            "*keyfollow",
-            "*velocity",
-            "env1:model",
-            "env2:model",
-            "*trigger",
-            "*release_on",
-            "env1:quantise",
-            "env2:quantise",
-            "env1:curve",
-            "env2:curve",
-            "lfo1:sync",
-            "lfo2:sync",
-            "lfo1:restart",
-            "lfo2:restart",
-            "mod:rectifysource",
-            "mod:invertsource",
-            "mod:addsource*",
-            "*revision",
-            "vca:pan",
-            "vca:volume",
-            "vca:vca",
-            "vca:panmodulation",
-            "vca:panmoddepth",
-            "vca:mode",
-            "vca:offset",
-        )
-
-    else:  # SYNTH == "dexed"
-        PARAMETERS_TO_EXCLUDE_STR = (
-            "cutoff",
-            "resonance",
-            "output",
-            "master_tune_adj",
-            "*_key_sync",
-            "middle_c",
-            "*_switch",
-            "*_break_point",
-            "*_scale_depth",
-            "*_key_scale",
-            "*_rate_scaling",
-            "*_key_velocity",
-        )
-
-    p_helper = PresetHelper(SYNTH, PARAMETERS_TO_EXCLUDE_STR)
-
-    rnd_sampling_info = p_helper.grouped_used_parameters
-    print(f"Total number of used parameters: {p_helper.num_used_parameters}\n")
-    print(f"Number of used numerical parameters: {len(p_helper._used_num_parameters_idx)}")
-    print(f"Number of used binary parameters: {len(p_helper._used_bin_parameters_idx)}")
-    print(f"Number of used categorical parameters: {len(p_helper._used_cat_parameters_idx)}")
-
-    print("Used parameters:")
-    for i, param in enumerate(p_helper.used_parameters):
-        print(f"{str(i) + ':':<4} {param}")
