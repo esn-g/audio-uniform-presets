@@ -17,3 +17,9 @@ for sound synthesizers").
 Local changes vs. upstream: only Dexed is kept (Diva/TAL-NoiseMaker tables and the
 EfficientAT/MN04 audio models were removed; see git history before the Phase 2
 restructure commit).
+
+`utils/synth/preset_renderer.py` maps internal parameter indices to the plugin's
+by **name** at start-up (`build_param_index_map`) instead of the old hard-coded
+"+1 after index 3" offset (Dexed's DawDreamer list has an extra `MonoMode` slot),
+which was only enabled when the plugin file was named "dexed". `middle_c` is
+matched to the plugin's `TRANSPOSE`. A mismatch with the loaded plugin raises.
