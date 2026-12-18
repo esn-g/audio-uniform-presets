@@ -12,7 +12,7 @@ puts `lib/` on `sys.path`, so these import as top-level `utils.*` / `src.*`.
 | `src/data/synths/dexed.py` | Dexed parameter table (`SYNTH_PARAMETERS`) |
 
 Origin: adapted from the synth-proxy project (P. Combes et al., "Neural proxies
-for sound synthesizers"). TODO: confirm the source repo + commit.
+for sound synthesizers"). 
 
 Local changes vs. upstream: only Dexed is kept (Diva/TAL-NoiseMaker tables and the
 EfficientAT/MN04 audio models were removed; see git history before the Phase 2
