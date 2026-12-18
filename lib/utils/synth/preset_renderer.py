@@ -2,32 +2,65 @@
 Module used to render VST3 presets from arbitrary synths.
 """
 
-import os
+import re
 from pathlib import Path
-from typing import List, Optional, Sequence
+from typing import Dict, List, Mapping, Optional, Sequence
 from urllib.parse import unquote, urlparse
 from urllib.request import url2pathname
 import dawdreamer as daw
 import numpy as np
 
-# DawDreamer exposes an extra "MonoMode" automatable parameter at index 3; `SynthParameter` /
-# hcp_preset numbering has no slot there (MASTER TUNE ADJ is at 3). Indices >= 3 are therefore +1
-# in DawDreamer's list. See zsounds/data_about_dexed/automatable_params.txt vs hcp_preset.
-_DEXED_DAWDREAMER_MONO_MODE_INDEX = 3
+# Internal parameter names (src/data/synths/dexed.py) that the plugin reports under
+# another name. Keys and values are compared after `_normalize_param_name`.
+DEXED_PARAM_ALIASES: Dict[str, str] = {"middle_c": "transpose"}
 
 
-def dexed_internal_index_to_dawdreamer(idx: int) -> int:
-    """Map legacy Dexed parameter index (as in `src/data/synths/dexed.py`) to DawDreamer automatable index."""
-    if idx < _DEXED_DAWDREAMER_MONO_MODE_INDEX:
-        return idx
-    return idx + 1
+def _normalize_param_name(name: str) -> str:
+    """'OP1 EG RATE 1' / 'op1_eg_rate_1' -> 'op1_eg_rate_1' (lowercase, non-alnum runs -> '_')."""
+    return re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
 
 
-def dexed_dawdreamer_index_to_internal(idx: int) -> int:
-    """Inverse of `dexed_internal_index_to_dawdreamer` for reads from the plugin."""
-    if idx <= _DEXED_DAWDREAMER_MONO_MODE_INDEX:
-        return idx
-    return idx - 1
+def build_param_index_map(
+    plugin_params: Sequence[Mapping],
+    synth_parameters: Sequence,
+    aliases: Mapping[str, str] = DEXED_PARAM_ALIASES,
+) -> np.ndarray:
+    """Map internal parameter indices to the plugin's automatable indices, by name.
+
+    Replaces a hard-coded offset (Dexed's DawDreamer list has an extra "MonoMode"
+    slot at index 3 that the internal table lacks, shifting everything after it).
+    Matching by name makes the mapping independent of the plugin file name and
+    fails loudly if the loaded plugin build does not expose exactly one parameter
+    for every internal one.
+
+    Args:
+        plugin_params: ``plugin.get_parameters_description()`` (dicts with ``index``, ``name``).
+        synth_parameters: ``SynthParameter`` sequence (``.index``, ``.name``).
+        aliases: internal name -> plugin name, for parameters named differently.
+
+    Returns:
+        int array ``m`` with ``m[internal_index] == plugin_index``.
+    """
+    by_name: Dict[str, List[int]] = {}
+    for d in plugin_params:
+        by_name.setdefault(_normalize_param_name(d["name"]), []).append(int(d["index"]))
+    norm_aliases = {_normalize_param_name(k): _normalize_param_name(v) for k, v in aliases.items()}
+
+    index_map = np.full(max(p.index for p in synth_parameters) + 1, -1, dtype=np.int64)
+    problems = []
+    for p in synth_parameters:
+        key = _normalize_param_name(p.name)
+        hits = by_name.get(norm_aliases.get(key, key), [])
+        if len(hits) != 1:
+            problems.append(f"{p.name!r} (internal {p.index}): {len(hits)} matches")
+        else:
+            index_map[p.index] = hits[0]
+    if problems:
+        raise RuntimeError(
+            "Synth parameter table does not match the loaded plugin's parameters: "
+            + "; ".join(problems)
+        )
+    return index_map
 
 
 class PresetRenderer:
@@ -43,12 +76,18 @@ class PresetRenderer:
         fadeout_in_sec: float = 0.1,
         convert_to_mono: bool = True,
         normalize_audio: bool = False,
+        synth_parameters: Optional[Sequence] = None,
     ):
+        """
+        `synth_parameters`: internal ``SynthParameter`` table whose ``.index`` values
+        callers pass to `set_parameters` / `get_parameters`. Defaults to the Dexed
+        table (``src.data.synths.dexed``), the only vendored synth. Indices are
+        translated to the plugin's own by parameter name (`build_param_index_map`).
+        """
         ### Paths and name related member variables
         self.synth_path = str(synth_path)
         self.synth_uri = self._to_plugin_uri(self.synth_path)
         self.synth_name = self._plugin_name_from_path_or_uri(self.synth_path)
-        self._dexed_dawdreamer_index_map = self.synth_name.lower() == "dexed"
 
         ### DawDreamer related member variables
         self.sample_rate = sample_rate
@@ -57,6 +96,15 @@ class PresetRenderer:
         self.synth = self._make_plugin_processor_with_fallbacks()
         graph = [(self.synth, [])]
         self.engine.load_graph(graph)
+
+        if synth_parameters is None:
+            from src.data.synths import dexed
+
+            synth_parameters = dexed.SYNTH_PARAMETERS
+        # internal parameter index -> plugin automatable index
+        self._plugin_index = build_param_index_map(
+            self.synth.get_parameters_description(), synth_parameters
+        )
 
         ### MIDI related member variables
         self.midi_note: int = None
@@ -160,8 +208,7 @@ class PresetRenderer:
         # individually set each parameters since DawDreamer does not accept
         # list of tuples (param_idx, value)
         for idx, val in zip(params_idx, params_val):
-            daw_idx = dexed_internal_index_to_dawdreamer(idx) if self._dexed_dawdreamer_index_map else idx
-            self.synth.set_parameter(daw_idx, val)
+            self.synth.set_parameter(int(self._plugin_index[idx]), val)
 
     def get_parameters(self, params_idx: Sequence[int]) -> List[float]:
         """
@@ -170,8 +217,7 @@ class PresetRenderer:
         """
         out = []
         for idx in params_idx:
-            daw_idx = dexed_internal_index_to_dawdreamer(idx) if self._dexed_dawdreamer_index_map else idx
-            out.append(self.synth.get_parameter(daw_idx))
+            out.append(self.synth.get_parameter(int(self._plugin_index[idx])))
         return out
 
     def set_midi_parameters(
