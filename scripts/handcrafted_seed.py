@@ -28,7 +28,7 @@ from sklearn.decomposition import PCA
 
 from qdexplore.config import DEFAULT_CONFIG, load_config, resolve_path
 # qdexplore.synth must come first: importing it puts lib/ on sys.path.
-from qdexplore.synth import PresetHelper, load_presets_json
+from qdexplore.synth import PresetHelper, load_presets_json, parameter_spec
 
 
 def _load_pca(pca_joblib_path: Path) -> PCA:
@@ -209,7 +209,7 @@ def build_handcrafted_start_npz(
     n_strata_bins: int = 16,
     synth_parameters_pkl: Path | None = None,
 ) -> Path:
-    """Build the start-archive NPZ (``presets``/``objectives``/``measures``); return its path."""
+    """Build the start-archive NPZ (``presets``/``objectives``/``measures`` + ``param_*`` spec); return its path."""
 
     rng = rng or np.random.default_rng(42)
 
@@ -226,6 +226,15 @@ def build_handcrafted_start_npz(
         synth_parameters_pkl=synth_parameters_pkl,
     )
 
+    synth_name, exclusions = preset_helper_ctor
+    spec = parameter_spec(PresetHelper(synth_name, tuple(exclusions)))
+    n_cols, n_used = presets.shape[1], len(spec["param_included_idx"])
+    if n_cols != n_used:
+        raise ValueError(
+            f"presets have {n_cols} columns but the configured exclusions leave {n_used} "
+            "parameters; the source presets were built with a different exclusion list."
+        )
+
     out_path = Path(out_path)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(
@@ -233,6 +242,7 @@ def build_handcrafted_start_npz(
         presets=np.asarray(presets, dtype=np.float64),
         objectives=np.asarray(objectives, dtype=np.float64),
         measures=np.asarray(measures, dtype=np.float64),
+        **spec,
     )
     print(f"  [seed] Wrote {out_path}")
     return out_path

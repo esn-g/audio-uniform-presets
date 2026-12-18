@@ -69,7 +69,7 @@ from qdexplore.evaluation.quality import QualityConfig, combined_quality
 from qdexplore.evaluation.render import RenderEngine
 from qdexplore.params import ParamPostprocessor, ParamSpace
 from qdexplore.runio import GracefulKiller, IterationLogger, TimingTracker
-from qdexplore.synth import PresetHelper
+from qdexplore.synth import PresetHelper, parameter_spec
 
 SCRIPT_DIR = PROJECT_ROOT
 load_dotenv(PROJECT_ROOT / ".env")
@@ -142,6 +142,7 @@ def run(cfg: dict) -> None:
     # 2. Synth ------------------------------------------------------------
     preset_helper = PresetHelper(str(cfg["synth_name"]), tuple(cfg["dexed_exclusions"]))
     postprocessor = ParamPostprocessor(preset_helper)
+    param_spec = parameter_spec(preset_helper)  # stored in every saved archive
     space = ParamSpace.from_preset_helper(preset_helper)
     n_params = preset_helper.num_used_parameters
     print(f"Used params: {n_params} (continuous={space.n_continuous}, "
@@ -295,7 +296,7 @@ def run(cfg: dict) -> None:
                     )
 
                 if checkpoint_every > 0 and itr % checkpoint_every == 0 and itr < n_iterations:
-                    save_archive(archives.store, output_dir, f"{mode_name}_iter{itr}")
+                    save_archive(archives.store, output_dir, f"{mode_name}_iter{itr}", param_spec)
 
                 if killer.stop:
                     print(f"  Stopping after iteration {itr}.", flush=True)
@@ -306,7 +307,7 @@ def run(cfg: dict) -> None:
             # Persist before tearing down the pool (terminate() can block on
             # stuck DawDreamer renders).
             print("  Saving final archive...", flush=True)
-            save_archive(archives.store, output_dir, f"{mode_name}_final")
+            save_archive(archives.store, output_dir, f"{mode_name}_final", param_spec)
             print("  Stopping render pool...", flush=True)
             render_engine.close()
 

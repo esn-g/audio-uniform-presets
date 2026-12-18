@@ -347,12 +347,22 @@ def stored_data(store: ArchiveBase) -> dict[str, np.ndarray]:
     return out
 
 
-def save_archive(store: ArchiveBase, output_dir: Path, tag: str) -> Path:
-    data = stored_data(store)
+def save_archive(
+    store: ArchiveBase,
+    output_dir: Path,
+    tag: str,
+    metadata: dict[str, np.ndarray] | None = None,
+) -> Path:
+    """Write ``archive_<tag>.npz``: elite arrays + ``metadata`` (e.g. ``parameter_spec``)."""
+    data = {k: npz_field(v) for k, v in stored_data(store).items()}
+    clash = set(data) & set(metadata or {})
+    if clash:
+        raise ValueError(f"metadata keys clash with archive fields: {sorted(clash)}")
     return atomic_save_npz(
         Path(output_dir) / f"archive_{tag}.npz",
         compressed=False,
-        **{k: npz_field(v) for k, v in data.items()},
+        **data,
+        **(metadata or {}),
     )
 
 
