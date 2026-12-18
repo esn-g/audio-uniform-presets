@@ -18,7 +18,10 @@ midi_note: 60
 midi_velocity: 100
 midi_duration: 2.0
 
-# ── Audio feature extractor (CLAP) ────────────────────────────────────────────
+# ── Audio feature extractor ───────────────────────────────────────────────────
+# type: clap  = LAION-CLAP 630k-audioset (laion_clap, 512-d)
+#       clap2 = LAION CLAP2 (open_clip, hf-hub weights, 32 kHz native); needs a PCA
+#               built from CLAP2 embeddings (scripts/embed_wavs.py + scripts/build_pca.py)
 audio_fe:
   type: clap
   clap_checkpoint: checkpoints/630k-audioset-best.pt
@@ -26,6 +29,9 @@ audio_fe:
   clap_enable_fusion: false
   # HTSAT activation memory scales with chunk rows; 512 peaks ~15 GB on cuda:0.
   clap_forward_chunk_size: 540
+  # CLAP2 only. Sizes: xxs | xs | small | medium | large (hf-hub:laion/clap2-<size>-audioxl-s1B)
+  clap2_model: hf-hub:laion/clap2-medium-audioxl-s1B
+  clap2_forward_chunk_size: 128
 
 # ── PCA (must match the feature extractor) ────────────────────────────────────
 n_pca_dims: 32

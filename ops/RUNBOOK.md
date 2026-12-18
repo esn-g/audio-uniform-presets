@@ -59,6 +59,26 @@ docker run --rm --user "$(id -u):$(id -g)" \
   eriknord_novelty python3 scripts/build_pca.py --config configs/base.yaml
 ```
 
+## Using CLAP2 instead of LAION-CLAP
+
+`audio_fe.type: clap2` uses LAION CLAP2 (`hf-hub:laion/clap2-<size>-audioxl-s1B`,
+sizes xxs | xs | small | medium | large; default medium, 640-d). The PCA must be
+built from CLAP2 embeddings of the corpus; a run with a mismatched PCA stops at start-up.
+
+1. Make an experiment config that extends a normal one and sets `audio_fe.type: clap2`
+   (optionally `clap2_model`), plus new `pca_model_path` / `embedding_paths` and a
+   distinct `run_name`.
+2. Embed the corpus WAVs with it, then build the PCA (inside the image is easiest):
+
+```bash
+python3 scripts/embed_wavs.py --config <your_clap2.yaml> \
+    --audio-dir /path/to/corpus/audio --out data/embeddings/clap2_medium_corpus.pkl
+python3 scripts/build_pca.py --config <your_clap2.yaml>
+```
+
+Weights download from the Hugging Face hub on first use (into `HF_HOME`; inside
+the container that cache is discarded with `--rm`, so each run re-downloads).
+
 ## Run one experiment
 
 **File ownership:** run the container as your host user so `./results` is not

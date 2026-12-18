@@ -44,7 +44,6 @@ import warnings
 from pathlib import Path
 
 import numpy as np
-import torch
 from dotenv import load_dotenv
 
 warnings.filterwarnings("ignore", message=".*stft with return_complex.*")
@@ -64,7 +63,7 @@ from qdexplore.archives.modes import (
 )
 from qdexplore.config import PROJECT_ROOT, load_config
 from qdexplore.emitters.operators import make_emitters
-from qdexplore.evaluation.features import build_audio_fe
+from qdexplore.evaluation.features import build_audio_fe, resolve_device
 from qdexplore.evaluation.pca import get_or_train_pca
 from qdexplore.evaluation.quality import QualityConfig, combined_quality
 from qdexplore.evaluation.render import RenderEngine
@@ -74,17 +73,6 @@ from qdexplore.synth import PresetHelper
 
 SCRIPT_DIR = PROJECT_ROOT
 load_dotenv(PROJECT_ROOT / ".env")
-
-
-def resolve_device(cfg: dict) -> str:
-    dev = cfg.get("device", "auto")
-    if dev != "auto":
-        return str(dev)
-    if torch.backends.mps.is_available():
-        return "mps"
-    if torch.cuda.is_available():
-        return "cuda"
-    return "cpu"
 
 
 # ===================================================================
@@ -163,6 +151,14 @@ def run(cfg: dict) -> None:
     fe_type = (cfg.get("audio_fe", {}) or {}).get("type", "clap")
     print(f"Loading {fe_type.upper()} audio model on {device}...")
     audio_fe = build_audio_fe(cfg, device, int(cfg["sample_rate"]))
+    pca_in = int(getattr(pca, "n_features_in_", audio_fe.out_features))
+    if pca_in != int(audio_fe.out_features):
+        raise ValueError(
+            f"PCA at {pca_path} expects {pca_in}-d embeddings but audio_fe "
+            f"type={fe_type!r} produces {audio_fe.out_features}-d. Build the PCA "
+            "from embeddings of the same extractor (scripts/embed_wavs.py, then "
+            "scripts/build_pca.py) and point pca_model_path / embedding_paths at it."
+        )
 
     # 4. Archives ---------------------------------------------------------
     archives = make_archives(
