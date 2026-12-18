@@ -1,6 +1,7 @@
 # Novelty search + catCMA, RandomDirectionRanker (directions scaled by the
 # PCA measure ranges on BoundedProximityArchive).
-extends: ../base.yaml
+extends: ../../base.yaml
+run_name: ns_catcma_rd   # results/<run_name>/; matches pre-regroup default name
 mode: ns
 operator: catcma
 ranker: rd

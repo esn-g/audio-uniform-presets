@@ -12,7 +12,7 @@ Usage (on the server, from novelty_search/):
         --out data/pca/pca_model_clap_8d.joblib
 
     # Use the config's own n_pca_dims / pca_model_path as-is:
-    python3 scripts/build_pca.py --config configs/experiments/nslc_catcma_2imp.yaml
+    python3 scripts/build_pca.py --config configs/experiments/nslc/nslc_catcma_2imp.yaml
 
     # Overwrite an existing cache (e.g. to retrain after changing embeddings):
     python3 scripts/build_pca.py --config configs/base.yaml --n-dims 8 \

@@ -1,3 +1,4 @@
 # Archive comparison: proximity NS + catCMA + NoveltyRanker.
-extends: ../ns_catcma_nov.yaml
+extends: ../ns/ns_catcma_nov.yaml
+run_name: ns_catcma_nov
 n_iterations: 250

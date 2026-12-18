@@ -1,6 +1,7 @@
 # NSLC + catCMA, TwoStageImprovementRanker (status, then improvement value).
 # Uses pitch*loudness quality as the objective.
-extends: ../base.yaml
+extends: ../../base.yaml
+run_name: nslc_catcma_2imp   # results/<run_name>/; matches pre-regroup default name
 mode: nslc
 operator: catcma
 ranker: 2imp

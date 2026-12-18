@@ -1,5 +1,6 @@
 # Novelty search with local competition + random mutation. Uses pitch*loudness quality.
-extends: ../base.yaml
+extends: ../../base.yaml
+run_name: nslc_random_nslc   # results/<run_name>/; matches pre-regroup default name
 mode: nslc
 operator: random
 ranker: nslc

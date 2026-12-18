@@ -1,0 +1,5 @@
+# Pure novelty search + synth-aware random mutation baseline. Quality unused.
+extends: ../../base.yaml
+run_name: ns_random_nov   # results/<run_name>/; matches pre-regroup default name
+mode: ns
+operator: random

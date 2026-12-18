@@ -26,7 +26,7 @@ Archives are persisted via ``runio.atomic_save_npz`` to the user-owned
 SIGINT/SIGTERM are turned into a single clean save by ``runio.GracefulKiller``.
 
 Usage:
-    python3 qd_explore.py --config configs/experiments/ns_cma_nov.yaml
+    python3 qd_explore.py --config configs/experiments/ns/ns_cma_nov.yaml
 
 The previous engines (``lehman.py`` / ``novelty_search.py``) were removed; see git history.
 """
@@ -415,7 +415,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="QD encoding-space explorer.")
     ap.add_argument(
         "--config", type=Path,
-        default=SCRIPT_DIR / "configs" / "experiments" / "ns_cma_nov.yaml",
+        default=SCRIPT_DIR / "configs" / "experiments" / "ns" / "ns_cma_nov.yaml",
         help="Path to an experiment YAML (may `extends:` configs/base.yaml).",
     )
     args = ap.parse_args()

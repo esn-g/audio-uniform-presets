@@ -1,5 +1,6 @@
 # Novelty search + CMA-ES, NoveltyRanker (archive adds drive ranking).
-extends: ../base.yaml
+extends: ../../base.yaml
+run_name: ns_cma_nov   # results/<run_name>/; matches pre-regroup default name
 mode: ns
 operator: cma
 ranker: nov

@@ -1,6 +1,7 @@
 # CMA-MAE + CMA-ES: annealed CVT (iteration) + elitist CVT (result), random
 # centroids, ImprovementRanker. Uses pitch*loudness quality as the objective.
-extends: ../base.yaml
+extends: ../../base.yaml
+run_name: cma-mae_cma_imp   # results/<run_name>/; matches pre-regroup default name
 mode: cma-mae
 operator: cma
 ranker: imp

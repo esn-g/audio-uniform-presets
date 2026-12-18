@@ -1,6 +1,7 @@
 # Novelty search + CMA-ES, TwoStageImprovementRanker (status, then value).
 # Constant zero objective (diversity-only; unlike nslc_*_2imp quality runs).
-extends: ../base.yaml
+extends: ../../base.yaml
+run_name: ns_cma_2imp   # results/<run_name>/; matches pre-regroup default name
 mode: ns
 operator: cma
 ranker: 2imp

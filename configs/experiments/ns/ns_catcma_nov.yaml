@@ -1,5 +1,6 @@
 # Novelty search + catCMA (native categorical Dexed params), NoveltyRanker.
-extends: ../base.yaml
+extends: ../../base.yaml
+run_name: ns_catcma_nov   # results/<run_name>/; matches pre-regroup default name
 mode: ns
 operator: catcma
 ranker: nov

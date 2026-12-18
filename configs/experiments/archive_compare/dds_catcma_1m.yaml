@@ -1,4 +1,5 @@
 # Archive comparison: DDS + catCMA with 1M-measure KDE buffer.
-extends: ../dds_catcma.yaml
+extends: ../dds/dds_catcma.yaml
+run_name: dds_catcma_density
 dds_buffer_size: 1000000
 n_iterations: 250

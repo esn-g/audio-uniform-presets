@@ -1,4 +1,0 @@
-# Pure novelty search + synth-aware random mutation baseline. Quality unused.
-extends: ../base.yaml
-mode: ns
-operator: random

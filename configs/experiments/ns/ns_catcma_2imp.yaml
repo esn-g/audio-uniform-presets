@@ -1,6 +1,7 @@
 # Novelty search + catCMA, TwoStageImprovementRanker (status, then value).
 # Constant zero objective (diversity-only; unlike nslc_*_2imp quality runs).
-extends: ../base.yaml
+extends: ../../base.yaml
+run_name: ns_catcma_2imp   # results/<run_name>/; matches pre-regroup default name
 mode: ns
 operator: catcma
 ranker: 2imp

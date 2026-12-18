@@ -1,6 +1,7 @@
 # Novelty search + CMA-ES, RandomDirectionRanker (CMA-ME style exploration;
 # directions scaled by the PCA measure ranges on BoundedProximityArchive).
-extends: ../base.yaml
+extends: ../../base.yaml
+run_name: ns_cma_rd   # results/<run_name>/; matches pre-regroup default name
 mode: ns
 operator: cma
 ranker: rd

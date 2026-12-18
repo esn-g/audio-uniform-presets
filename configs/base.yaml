@@ -1,5 +1,5 @@
-# Base config for qd_explore.py. Experiment files under configs/experiments/
-# set `extends: ../base.yaml` and override only `mode`, `operator`, and tweaks.
+# Base config for qd_explore.py. Experiment files under configs/experiments/<group>/
+# set `extends: ../../base.yaml`, a `run_name`, and override only `mode`, `operator`, and tweaks.
 # All paths are relative to the novelty_search/ script directory unless absolute.
 
 # ── Search selection (overridden per experiment) ───────────────────────────────

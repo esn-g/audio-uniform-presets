@@ -1,5 +1,6 @@
 # Brute-force baseline: uniform parameter-space sampling + novelty-threshold
 # admission (feedback-free control, budget-matched to the ns/nslc runs). Quality unused.
-extends: ../base.yaml
+extends: ../../base.yaml
+run_name: ns_uniform_nov   # results/<run_name>/; matches pre-regroup default name
 mode: ns
 operator: uniform
