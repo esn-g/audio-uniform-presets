@@ -28,7 +28,7 @@ SIGINT/SIGTERM are turned into a single clean save by ``runio.GracefulKiller``.
 Usage:
     python3 qd_explore.py --config configs/experiments/ns_cma_nov.yaml
 
-The previous engines (``lehman.py`` / ``novelty_search.py``) live in ``deprecated/``.
+The previous engines (``lehman.py`` / ``novelty_search.py``) were removed; see git history.
 """
 
 from __future__ import annotations
@@ -45,7 +45,6 @@ from pathlib import Path
 
 import numpy as np
 import torch
-import yaml
 from dotenv import load_dotenv
 
 warnings.filterwarnings("ignore", message=".*stft with return_complex.*")
@@ -53,6 +52,7 @@ warnings.filterwarnings("ignore", message=".*torch.cuda.amp.autocast.*")
 
 from ribs.schedulers import Scheduler
 
+from config import PROJECT_ROOT, load_config
 from core_render import (
     ParamPostprocessor,
     ParamSpace,
@@ -70,38 +70,13 @@ from search_modes import (
     make_archives,
     mode_uses_quality,
     resolve_ranker,
+    load_start_archive_npz,
     save_archive,
     seed_mode_archives,
 )
 
-SCRIPT_DIR = Path(__file__).resolve().parent
+SCRIPT_DIR = PROJECT_ROOT
 load_dotenv()
-
-
-# ===================================================================
-# Config loading (supports `extends:` for tiny experiment files)
-# ===================================================================
-
-def _deep_merge(base: dict, override: dict) -> dict:
-    out = dict(base)
-    for k, v in override.items():
-        if isinstance(v, dict) and isinstance(out.get(k), dict):
-            out[k] = _deep_merge(out[k], v)
-        else:
-            out[k] = v
-    return out
-
-
-def load_config(path: Path) -> dict:
-    path = Path(path)
-    with open(path) as f:
-        cfg = yaml.safe_load(f) or {}
-    extends = cfg.pop("extends", None)
-    if extends is not None:
-        base_path = (path.parent / extends).resolve()
-        base = load_config(base_path)
-        cfg = _deep_merge(base, cfg)
-    return cfg
 
 
 def resolve_device(cfg: dict) -> str:
@@ -356,11 +331,7 @@ def _maybe_seed(cfg: dict, archives: ModeArchives) -> np.ndarray | None:
     if not path.is_file():
         print(f"No start archive at {path} — cold start.")
         return None
-    from handcrafted_seed import load_start_archive_npz
-
-    presets, objectives, measures, clap, audible = load_start_archive_npz(
-        path, include_clap=True,
-    )
+    presets, objectives, measures, clap, audible = load_start_archive_npz(path)
     n_added = seed_mode_archives(
         archives,
         solutions=presets,

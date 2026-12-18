@@ -29,43 +29,15 @@ Paths are relative to the novelty_search/ script directory unless absolute.
 from __future__ import annotations
 
 import argparse
-import os
 from pathlib import Path
 
-import yaml
-
 import core_render
-
-SCRIPT_DIR = Path(__file__).resolve().parent
-
-
-def _deep_merge(base: dict, override: dict) -> dict:
-    out = dict(base)
-    for k, v in override.items():
-        if isinstance(v, dict) and isinstance(out.get(k), dict):
-            out[k] = _deep_merge(out[k], v)
-        else:
-            out[k] = v
-    return out
-
-
-def load_config(path: Path) -> dict:
-    path = Path(path)
-    with open(path) as f:
-        cfg = yaml.safe_load(f) or {}
-    extends = cfg.pop("extends", None)
-    if extends is not None:
-        cfg = _deep_merge(load_config((path.parent / extends).resolve()), cfg)
-    return cfg
-
-
-def _resolve(p: str) -> str:
-    return p if os.path.isabs(p) else str(SCRIPT_DIR / p)
+from config import DEFAULT_CONFIG, load_config, resolve_path
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="Train + cache a PCA model of a given dimension.")
-    ap.add_argument("--config", type=Path, default=SCRIPT_DIR / "configs" / "base.yaml",
+    ap.add_argument("--config", type=Path, default=DEFAULT_CONFIG,
                     help="Config providing embedding_paths (and default n_pca_dims / pca_model_path).")
     ap.add_argument("--n-dims", type=int, default=None,
                     help="PCA dimensionality (default: config n_pca_dims).")
@@ -77,8 +49,8 @@ def main() -> None:
 
     cfg = load_config(args.config)
     n_dims = int(args.n_dims if args.n_dims is not None else cfg["n_pca_dims"])
-    out = Path(_resolve(args.out if args.out is not None else cfg["pca_model_path"]))
-    embedding_paths = [_resolve(p) for p in cfg["embedding_paths"]]
+    out = resolve_path(args.out if args.out is not None else cfg["pca_model_path"])
+    embedding_paths = [str(resolve_path(p)) for p in cfg["embedding_paths"]]
 
     print(f"Config:          {args.config}")
     print(f"n_pca_dims:      {n_dims}")

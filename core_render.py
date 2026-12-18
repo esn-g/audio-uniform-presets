@@ -1,6 +1,6 @@
 """Reusable, gate-free rendering + embedding core for ``qd_explore.py``.
 
-Extracted and cleaned from ``lehman.py`` (which is kept untouched for archival):
+Extracted and cleaned from the old ``lehman.py`` engine (removed; see git history):
 
   * ``lib/`` path + stub-package setup (so vendored ``utils.synth`` and
     ``models.audio.efficientat`` import without dragging in heavy optional models).
@@ -21,6 +21,7 @@ rejection.
 
 from __future__ import annotations
 
+import json
 import multiprocessing
 import os
 import sys
@@ -40,7 +41,7 @@ warnings.filterwarnings("ignore", message=".*torch.cuda.amp.autocast.*")
 from sklearn.decomposition import PCA
 
 # ---------------------------------------------------------------------------
-# lib/ path + stub packages (mirrors lehman.py)
+# lib/ path + stub packages
 # ---------------------------------------------------------------------------
 SCRIPT_DIR = Path(__file__).resolve().parent
 LIB_DIR = SCRIPT_DIR / "lib"
@@ -340,6 +341,37 @@ def mutate_discrete(
 # Multiprocessing render + measurement workers
 # ===================================================================
 
+def load_presets_json(path: Path) -> dict[int, dict]:
+    """Load an HCP presets ``.json`` (``{id: preset}``) with integer ids."""
+    with open(path, "r", encoding="utf-8") as f:
+        data = json.load(f)
+    return {int(k): v for k, v in data.items()}
+
+
+def make_preset_renderer(
+    synth_path: str,
+    sample_rate: int,
+    render_duration: float,
+    excl_param_idx: list[int],
+    excl_param_val: list[float],
+    midi_note: int,
+    midi_velocity: int,
+    midi_duration: float,
+) -> PresetRenderer:
+    """Mono, un-normalized renderer with excluded params pinned (one per worker)."""
+    renderer = PresetRenderer(
+        synth_path=synth_path,
+        sample_rate=sample_rate,
+        render_duration_in_sec=render_duration,
+        convert_to_mono=True,
+        normalize_audio=False,
+        fadeout_in_sec=0.1,
+    )
+    renderer.set_parameters(excl_param_idx, excl_param_val)
+    renderer.set_midi_parameters(midi_note, midi_velocity, midi_duration)
+    return renderer
+
+
 _worker_renderer: PresetRenderer | None = None
 _worker_state: dict = {}
 
@@ -356,16 +388,10 @@ def _init_render_worker(
     compute_quality: bool,
 ) -> None:
     global _worker_renderer, _worker_state
-    _worker_renderer = PresetRenderer(
-        synth_path=synth_path,
-        sample_rate=sample_rate,
-        render_duration_in_sec=render_duration,
-        convert_to_mono=True,
-        normalize_audio=False,
-        fadeout_in_sec=0.1,
+    _worker_renderer = make_preset_renderer(
+        synth_path, sample_rate, render_duration, excl_param_idx, excl_param_val,
+        midi_note, midi_velocity, midi_duration,
     )
-    _worker_renderer.set_parameters(excl_param_idx, excl_param_val)
-    _worker_renderer.set_midi_parameters(midi_note, midi_velocity, midi_duration)
     # One BS.1770 meter per worker regardless of compute_quality — LUFS is
     # cheap (~1 ms/clip) and used for the audibility flag in all modes.
     import pyloudnorm

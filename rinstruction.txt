@@ -21,9 +21,6 @@ scp -r novelty_search/data/pca gpu:~/novelty_search/data/
 #
 # Rebuild only when code (*.py), requirements.txt, or checkpoints change.
 #
-# deprecated/ holds the old engines (lehman.py, novelty_search.py, ...) and
-# their configs; it is excluded from the image. See deprecated/README.md.
-#
 # IMPORTANT: create data/ subdirs as your own user BEFORE docker run, so the
 # container (running as your uid) can write PCA models / centroid caches:
 #   mkdir -p data/pca data/embeddings data/centroids data/start-archives results

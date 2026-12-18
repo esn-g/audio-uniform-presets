@@ -3,7 +3,6 @@ configs/
 data/
 results/
 # Dev-only / archived:
-deprecated/
 tests/
 .pytest_cache/
 __pycache__/

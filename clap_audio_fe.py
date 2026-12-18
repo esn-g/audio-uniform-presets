@@ -1,7 +1,6 @@
-"""CLAP audio feature extractor wrapper for lehman.py novelty search.
+"""CLAP audio feature extractor for ``qd_explore.py`` (``core_render.RenderEngine``).
 
-Wraps ``laion_clap.CLAP_Module`` behind the same call interface as the MN04
-wrapper used in ``evaluate_batch``:
+Wraps ``laion_clap.CLAP_Module`` behind a plain tensor-in / tensor-out interface:
 
     ``__call__(Tensor[N, T] @ render_sample_rate) -> Tensor[N, 512]``
 

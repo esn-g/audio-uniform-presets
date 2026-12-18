@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """
-Offline: build ``handcrafted_start_archive.npz`` (presets, objectives, measures) for :mod:`lehman`.
+Offline: build a warm-start archive ``.npz`` (presets, objectives, measures) for
+``qd_explore.py`` (``start_archive_path`` in the config).
 
-Measures are ``pca.transform(audio_embedding)`` using the **same** ``pca_model.joblib`` lehman loads.
+Measures are ``pca.transform(audio_embedding)`` using the **same** PCA joblib the
+run uses (``pca_model_path``), so seeded rows land in the run's measure space.
 
-Usage (recommended — reads all paths from the same YAML as qd_explore.py):
+Usage (reads all paths, synth name and exclusions from the same YAML as qd_explore.py;
+``extends:`` chains are resolved):
 
     python3 handcrafted_seed.py --config configs/base.yaml
 
@@ -14,7 +17,6 @@ Any flag (``--out``, ``--pca-joblib``, ``--embeddings-pkl``) overrides the confi
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 from pathlib import Path
 from typing import Any, Iterable, Sequence
@@ -22,22 +24,10 @@ from typing import Any, Iterable, Sequence
 import joblib
 import numpy as np
 import torch
-from ribs.archives import CVTArchive, ProximityArchive
 from sklearn.decomposition import PCA
 
-
-def _setup_lib_path() -> Path:
-    root = Path(__file__).resolve().parent
-    lib = root / "lib"
-    if str(lib) not in sys.path:
-        sys.path.insert(0, str(lib))
-    return root
-
-
-def _load_presets_json(path: Path) -> dict[int, dict[str, Any]]:
-    with open(path, "r", encoding="utf-8") as f:
-        data = json.load(f)
-    return {int(k): v for k, v in data.items()}
+from config import DEFAULT_CONFIG, load_config, resolve_path
+from core_render import PresetHelper, load_presets_json  # also puts lib/ on sys.path
 
 
 def _load_pca(pca_joblib_path: Path) -> PCA:
@@ -150,13 +140,10 @@ def build_handcrafted_start_arrays(
                 "Either pass --handcrafted-json or place synth_parameters.pkl next to embeddings"
             )
 
-        _setup_lib_path()
         from utils.synth.hcp_processor import ProcessHCPresets
 
-        presets_dict = _load_presets_json(handcrafted_json)
+        presets_dict = load_presets_json(handcrafted_json)
         synth_name, exclusions = preset_helper_ctor
-        from utils.synth import PresetHelper
-
         preset_helper = PresetHelper(synth_name, exclusions)
         ph = ProcessHCPresets(
             preset_helper,
@@ -220,10 +207,8 @@ def build_handcrafted_start_npz(
     rng: np.random.Generator | None = None,
     n_strata_bins: int = 16,
     synth_parameters_pkl: Path | None = None,
-    verify_sample: bool = False,
-    verify_rows: int = 16,
 ) -> Path:
-    """Build NPZ compatible with ``lehman`` archive keys; return written path."""
+    """Build the start-archive NPZ (``presets``/``objectives``/``measures``); return its path."""
 
     rng = rng or np.random.default_rng(42)
 
@@ -240,14 +225,6 @@ def build_handcrafted_start_npz(
         synth_parameters_pkl=synth_parameters_pkl,
     )
 
-    if verify_sample and presets.shape[0] > 0:
-        _print_postprocessor_mismatch_diag(
-            presets,
-            handcrafted_json.parent if handcrafted_json else Path("."),
-            verify_rows=min(verify_rows, presets.shape[0]),
-            rng=rng,
-        )
-
     out_path = Path(out_path)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(
@@ -260,133 +237,38 @@ def build_handcrafted_start_npz(
     return out_path
 
 
-def _print_postprocessor_mismatch_diag(
-    presets: np.ndarray,
-    _cwd_hint: Path,
-    *,
-    verify_rows: int,
-    rng: np.random.Generator,
-) -> None:
-    """Compare ``postprocessor(clip(row))`` vs ``postprocessor(row))`` — requires lehman module."""
-    root = Path(__file__).resolve().parent
-    import importlib.util
-
-    spec = importlib.util.spec_from_file_location(
-        "_lehman_run", root / "deprecated" / "lehman.py"
-    )
-    if spec is None or spec.loader is None:
-        print("  [seed-verify] Cannot load lehman.py — skip.")
-        return
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-
-    preset_helper = mod.PresetHelper(mod.SYNTH_NAME, mod.DEXED_EXCLUSIONS)
-    post = mod.ParamPostprocessor(preset_helper)
-    sel = rng.choice(presets.shape[0], size=min(verify_rows, presets.shape[0]), replace=False)
-
-    deltas = []
-    for i in sel:
-        row = presets[i].astype(np.float64, copy=False)
-        clipped = np.clip(row, 0.0, 1.0)
-        a = post(row)
-        b = post(clipped)
-        deltas.append(float(np.nanmax(np.abs(a - b))))
-    mx = float(np.max(deltas)) if deltas else 0.0
-    print(f"  [seed-verify] max ‖postprocessor(clip(row)) − postprocessor(row)‖∞ on sample: {mx:.6g}")
-
-
-def load_start_archive_npz(
-    path: str | Path,
-    *,
-    include_clap: bool = False,
-) -> tuple[np.ndarray, np.ndarray, np.ndarray] | tuple[
-    np.ndarray, np.ndarray, np.ndarray, np.ndarray | None, np.ndarray | None,
-]:
-    path = Path(path)
-    if not path.is_file():
-        raise FileNotFoundError(path)
-    with np.load(path) as z:
-        presets = np.asarray(z["presets"], dtype=np.float64)
-        objectives = np.asarray(z["objectives"], dtype=np.float64).ravel()
-        measures = np.asarray(z["measures"], dtype=np.float64)
-        clap = np.asarray(z["clap"], dtype=np.float32) if "clap" in z else None
-        audible = np.asarray(z["audible"], dtype=np.int8).reshape(-1) if "audible" in z else None
-    if include_clap:
-        return presets, objectives, measures, clap, audible
-    return presets, objectives, measures
-
-
-def apply_start_archive(
-    archive: ProximityArchive,
-    result_archive: CVTArchive,
-    presets: np.ndarray,
-    objectives: np.ndarray,
-    measures: np.ndarray,
-) -> tuple[dict[str, Any], dict[str, Any]]:
-    """Insert batch into proximity + result archives."""
-
-    presets = np.asarray(presets, dtype=np.float64)
-    objectives = np.asarray(objectives, dtype=np.float64).ravel()
-    measures = np.asarray(measures, dtype=np.float64)
-
-    if presets.ndim != 2:
-        raise ValueError(f"presets must be 2-D, got {presets.shape}")
-    if measures.ndim != 2 or measures.shape[0] != presets.shape[0]:
-        raise ValueError(f"measures {measures.shape} vs presets {presets.shape}")
-
-    prox_info = archive.add(solution=presets, objective=objectives, measures=measures)
-    cvt_info = result_archive.add(solution=presets, objective=objectives, measures=measures)
-
-    n_prox = int(np.sum(np.asarray(prox_info["status"]) > 0))
-    n_cvt = int(np.sum(np.asarray(cvt_info["status"]) > 0))
-
-    attempted = presets.shape[0]
-    print(
-        f"  Start archive insert: proximity {n_prox}/{attempted}, "
-        f"CVT {n_cvt}/{attempted}"
-    )
-    return prox_info, cvt_info
-
-
-def _load_yaml_config(path: Path) -> dict:
-    import yaml
-    with open(path) as f:
-        return yaml.safe_load(f)
-
-
 def _parse_argv(argv: Sequence[str] | None) -> argparse.Namespace:
-    root = Path(__file__).resolve().parent
     p = argparse.ArgumentParser(
-        description="Build handcrafted_start_archive.npz for lehman.py",
+        description="Build a warm-start archive .npz for qd_explore.py",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     p.add_argument(
         "--config",
         type=Path,
-        default=None,
+        default=DEFAULT_CONFIG,
         help=(
-            "Path to a lehman YAML config (e.g. configs/default.yaml). "
-            "When given, --out, --pca-joblib, --embeddings-pkl, and exclusions "
-            "are derived from the config; individual flags still override."
+            "qd_explore YAML config (default configs/base.yaml; extends: is resolved). "
+            "--out, --pca-joblib, --embeddings-pkl, synth name and exclusions "
+            "are derived from it; individual flags still override."
         ),
     )
     p.add_argument(
         "--out",
         type=Path,
         default=None,
-        help="Output .npz path (default: start_archive_path from config, or data/mn04/handcrafted_start_archive.npz).",
+        help="Output .npz path (default: start_archive_path from config).",
     )
     p.add_argument(
         "--embeddings-pkl",
         type=Path,
         default=None,
-        help="audio_embeddings.pkl produced by embed_wav_embeddings.py (default: embedding_paths[0] from config).",
+        help="Audio embeddings .pkl (default: embedding_paths[0] from config).",
     )
     p.add_argument(
         "--pca-joblib",
         type=Path,
         default=None,
-        help="pca_model.joblib that matches the lehman run (default: pca_model_path from config).",
+        help="PCA joblib matching the run (default: pca_model_path from config).",
     )
     p.add_argument(
         "--handcrafted-json",
@@ -408,34 +290,26 @@ def _parse_argv(argv: Sequence[str] | None) -> argparse.Namespace:
     )
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--strata-bins", type=int, default=16)
-    p.add_argument(
-        "--verify-sample",
-        action="store_true",
-        help="After build, compare postprocessor(clip(row)) vs postprocessor(row)",
-    )
 
     ns = p.parse_args(argv if argv is not None else sys.argv[1:])
 
-    # Resolve config defaults for any flag not explicitly provided.
-    root = Path(__file__).resolve().parent
-    cfg: dict = {}
-    if ns.config is not None:
-        cfg = _load_yaml_config(ns.config)
-        print(f"  [seed] Loaded config: {ns.config}")
+    cfg = load_config(ns.config)
+    print(f"  [seed] Loaded config: {ns.config}")
 
     if ns.out is None:
         sap = cfg.get("start_archive_path")
-        ns.out = (root / sap) if sap else (root / "data" / "mn04" / "handcrafted_start_archive.npz")
+        if not sap:
+            p.error("--out is required (or set start_archive_path in --config)")
+        ns.out = resolve_path(sap)
 
     if ns.embeddings_pkl is None:
-        eps = cfg.get("embedding_paths", [])
-        ns.embeddings_pkl = (root / eps[0]) if eps else None
-        if ns.embeddings_pkl is None:
+        eps = cfg.get("embedding_paths") or []
+        if not eps:
             p.error("--embeddings-pkl is required (or set embedding_paths in --config)")
+        ns.embeddings_pkl = resolve_path(eps[0])
 
     if ns.pca_joblib is None:
-        pmp = cfg.get("pca_model_path")
-        ns.pca_joblib = (root / pmp) if pmp else (root / "data" / "mn04" / "pca_model.joblib")
+        ns.pca_joblib = resolve_path(cfg["pca_model_path"])
 
     # Stash the parsed config dict so main() can read exclusions from it.
     ns._cfg = cfg
@@ -443,36 +317,12 @@ def _parse_argv(argv: Sequence[str] | None) -> argparse.Namespace:
     return ns
 
 
-_DEFAULT_EXCLUSIONS = (
-    "cutoff",
-    "resonance",
-    "output",
-    "master_tune_adj",
-    "*_key_sync",
-    "middle_c",
-    "*_switch",
-    "*_break_point",
-    "*_scale_depth",
-    "*_key_scale",
-    "*_rate_scaling",
-    "*_key_velocity",
-    "op1_eg_level_4",
-    "op2_eg_level_4",
-    "op3_eg_level_4",
-    "op4_eg_level_4",
-    "op5_eg_level_4",
-    "op6_eg_level_4",
-)
-
-
 def main(argv: Sequence[str] | None = None) -> int:
-    _setup_lib_path()
-
     ns = _parse_argv(argv)
-    cfg: dict = getattr(ns, "_cfg", {})
+    cfg: dict = ns._cfg
 
-    exclusions = tuple(cfg["dexed_exclusions"]) if cfg.get("dexed_exclusions") else _DEFAULT_EXCLUSIONS
-    synth_name = cfg.get("synth_name", "dexed")
+    exclusions = tuple(cfg["dexed_exclusions"])
+    synth_name = str(cfg["synth_name"])
 
     rng = np.random.default_rng(ns.seed)
 
@@ -504,7 +354,6 @@ def main(argv: Sequence[str] | None = None) -> int:
         synth_parameters_pkl=Path(ns.synth_parameters_pkl).resolve()
         if ns.synth_parameters_pkl
         else None,
-        verify_sample=bool(ns.verify_sample),
     )
     return 0
 

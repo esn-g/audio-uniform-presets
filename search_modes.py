@@ -395,6 +395,26 @@ def archive_add_fields(
     return fields
 
 
+def load_start_archive_npz(path: str | Path) -> tuple[
+    np.ndarray, np.ndarray, np.ndarray, np.ndarray | None, np.ndarray | None,
+]:
+    """Read a start archive (see ``handcrafted_seed.py``).
+
+    Returns ``(presets, objectives, measures, clap, audible)``; ``clap`` and
+    ``audible`` are ``None`` when the file does not carry them.
+    """
+    path = Path(path)
+    if not path.is_file():
+        raise FileNotFoundError(path)
+    with np.load(path) as z:
+        presets = np.asarray(z["presets"], dtype=np.float64)
+        objectives = np.asarray(z["objectives"], dtype=np.float64).ravel()
+        measures = np.asarray(z["measures"], dtype=np.float64)
+        clap = np.asarray(z["clap"], dtype=np.float32) if "clap" in z else None
+        audible = np.asarray(z["audible"], dtype=np.int8).reshape(-1) if "audible" in z else None
+    return presets, objectives, measures, clap, audible
+
+
 def seed_archive(
     store: ArchiveBase,
     *,

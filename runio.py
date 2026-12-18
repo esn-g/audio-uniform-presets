@@ -1,7 +1,7 @@
 """Streamlined, non-root-safe IO + graceful exit for ``qd_explore.py``.
 
-This intentionally replaces the ~100-line ``_write_npz_resilient`` in
-``lehman.py`` (cross-filesystem temp files, EXDEV copies, timestamped sibling
+This intentionally replaces the ~100-line ``_write_npz_resilient`` of the old
+``lehman.py`` engine (cross-filesystem temp files, EXDEV copies, timestamped sibling
 spam). The real fix for the "root-owned, unremovable file" problem on the Docker
 server is operational, not code:
 
