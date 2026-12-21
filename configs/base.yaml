@@ -12,7 +12,7 @@ ranker: null
 seed: 42
 
 # ── Audio render ────────────────────────────────────────────────────────────
-sample_rate: 32000
+sample_rate: 44100
 render_duration: 5.0
 midi_note: 60
 midi_velocity: 100

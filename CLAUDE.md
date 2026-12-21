@@ -164,3 +164,5 @@ corresponds to `TRANSPOSE`). It raises an error when they don't match.
   numpy `<2.3` because of numba, webdataset `0.2.x`, ribs `>=0.11`. `laion-clap`
   is installed with `--no-deps`.
 - Never commit to git. Leave that to me, Erik.
+
+- This warning is harmless !!: error: attempt to map invalid URI '/opt/vst3/Dexed.vst3'
