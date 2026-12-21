@@ -28,8 +28,23 @@ def resolve_device(cfg: dict) -> str:
 
 
 def build_audio_fe(cfg: dict, device: str, sample_rate: int) -> torch.nn.Module:
-    """Instantiate the configured audio feature extractor (``clap`` | ``clap2``)."""
+    """Instantiate the configured audio feature extractor (``clap`` | ``clap2``).
+
+    ``audio_fe.devices`` (see ``multi_device.resolve_fe_devices``) selects the GPUs:
+    with more than one, a replica is loaded on each and wrapped in ``MultiDeviceFe``,
+    which splits every batch across them. The result has the same interface either way.
+    """
+    from qdexplore.evaluation.multi_device import MultiDeviceFe, resolve_fe_devices
+
     fe_cfg = cfg.get("audio_fe", {}) or {}
+    devices = resolve_fe_devices(fe_cfg.get("devices"), device)
+    if len(devices) == 1:
+        return _build_one(fe_cfg, devices[0], sample_rate)
+    print(f"  audio_fe: {len(devices)} replicas on {', '.join(devices)}")
+    return MultiDeviceFe([_build_one(fe_cfg, d, sample_rate) for d in devices], devices)
+
+
+def _build_one(fe_cfg: dict, device: str, sample_rate: int) -> torch.nn.Module:
     fe_type = fe_cfg.get("type", "clap")
 
     if fe_type == "clap":
@@ -44,11 +59,7 @@ def build_audio_fe(cfg: dict, device: str, sample_rate: int) -> torch.nn.Module:
             render_sample_rate=sample_rate,
             forward_chunk_size=int(fe_cfg.get("clap_forward_chunk_size", 32)),
         )
-        fe.to(device)
-        fe.eval()
-        return fe
-
-    if fe_type == "clap2":
+    elif fe_type == "clap2":
         from qdexplore.evaluation.clap2 import DEFAULT_CLAP2_MODEL, Clap2AudioFe
 
         fe = Clap2AudioFe(
@@ -56,11 +67,11 @@ def build_audio_fe(cfg: dict, device: str, sample_rate: int) -> torch.nn.Module:
             render_sample_rate=sample_rate,
             forward_chunk_size=int(fe_cfg.get("clap2_forward_chunk_size", 128)),
         )
-        fe.to(device)
-        fe.eval()
-        return fe
-
-    raise ValueError(
-        f"Unknown audio_fe type: {fe_type!r}. Expected 'clap' or 'clap2' "
-        "(mn04 was removed; see git history)."
-    )
+    else:
+        raise ValueError(
+            f"Unknown audio_fe type: {fe_type!r}. Expected 'clap' or 'clap2' "
+            "(mn04 was removed; see git history)."
+        )
+    fe.to(device)
+    fe.eval()
+    return fe

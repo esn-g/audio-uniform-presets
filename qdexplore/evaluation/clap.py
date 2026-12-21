@@ -123,6 +123,7 @@ class ClapAudioFe(nn.Module):
         self._clap_sr = int(clap_sample_rate)
         self._render_sr = int(render_sample_rate)
         self._forward_chunk_size = max(1, int(forward_chunk_size))
+        self._empty_cache = True  # MultiDeviceFe turns this off (it empties once per batch)
         self._warned_long_clip = False
 
         self._model = laion_clap.CLAP_Module(enable_fusion=False)
@@ -137,10 +138,16 @@ class ClapAudioFe(nn.Module):
         if device is not None:
             device_str = str(device)
             if "cuda" in device_str and torch.cuda.is_available():
-                self._model = self._model.cuda()
+                # .to(device), not .cuda(): .cuda() ignores the index and lands on
+                # the current device, which would put every replica on cuda:0.
+                self._model = self._model.to(torch.device(device_str))
             elif "mps" in device_str and torch.backends.mps.is_available():
                 self._model = self._model.to("mps")
         return super().to(*args, **kwargs)
+
+    @property
+    def preferred_batch_size(self) -> int:
+        return int(self._forward_chunk_size)
 
     def _fit_to_clip_samples(self, audio: torch.Tensor) -> torch.Tensor:
         """Vectorized equivalent of ``laion_clap``'s per-row repeat-pad /
@@ -215,7 +222,7 @@ class ClapAudioFe(nn.Module):
             embed = F.normalize(embed, dim=-1)
             out_chunks.append(embed.cpu())
             del chunk_audio
-            if torch.cuda.is_available():
+            if self._empty_cache and torch.cuda.is_available():
                 torch.cuda.empty_cache()
 
         return torch.cat(out_chunks, dim=0).float()

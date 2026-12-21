@@ -22,7 +22,10 @@ that sets ``audio_fe.type: clap2``:
 from __future__ import annotations
 
 import argparse
+import multiprocessing
+import os
 import time
+from functools import partial
 from math import gcd
 from pathlib import Path
 
@@ -63,7 +66,11 @@ def main() -> None:
                     help="Config providing audio_fe, sample_rate, render_duration (default configs/base.yaml).")
     ap.add_argument("--audio-dir", type=Path, required=True, help="Folder of .wav files.")
     ap.add_argument("--out", type=Path, required=True, help="Output .pkl (torch float32 tensor, (N, D)).")
-    ap.add_argument("--batch-size", type=int, default=256, help="Clips loaded + embedded per step.")
+    ap.add_argument("--batch-size", type=int, default=None,
+                    help="Clips loaded + embedded per step (default: fills every GPU's "
+                         "forward chunk once, i.e. chunk size x number of audio_fe devices).")
+    ap.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) - 2),
+                    help="Processes that read + resample WAVs while the GPUs embed.")
     ap.add_argument("--device", default=None, help="Override config device (auto|cpu|cuda|mps).")
     args = ap.parse_args()
 
@@ -79,17 +86,28 @@ def main() -> None:
         raise SystemExit(f"No .wav files in {args.audio_dir}")
     fe_type = (cfg.get("audio_fe") or {}).get("type", "clap")
     print(f"{len(paths)} WAVs | audio_fe={fe_type} | device={device} | "
-          f"{sample_rate} Hz x {n_samples} samples")
+          f"{sample_rate} Hz x {n_samples} samples | {args.workers} loader processes")
     fe = build_audio_fe(cfg, device, sample_rate)
+    batch_size = args.batch_size or int(getattr(fe, "preferred_batch_size", 256))
+    batches = [paths[i:i + batch_size] for i in range(0, len(paths), batch_size)]
+    print(f"Batch size {batch_size} ({len(batches)} batches)")
 
+    load = partial(load_clip, sample_rate=sample_rate, n_samples=n_samples)
+    chunksize = max(1, batch_size // (4 * args.workers))
     chunks = []
     t0 = time.time()
-    for start in range(0, len(paths), args.batch_size):
-        batch = np.stack([load_clip(p, sample_rate, n_samples)
-                          for p in paths[start:start + args.batch_size]])
-        chunks.append(fe(torch.from_numpy(batch)).float().cpu())
-        done = start + len(batch)
-        print(f"  {done}/{len(paths)}  ({done / (time.time() - t0):.1f} clips/s)", flush=True)
+    done = 0
+    # spawn: the parent already holds CUDA contexts and torch threads.
+    with multiprocessing.get_context("spawn").Pool(args.workers) as pool:
+        # Keep up to two batches loading ahead of the one being embedded.
+        pending = [pool.map_async(load, b, chunksize=chunksize) for b in batches[:2]]
+        for i in range(len(batches)):
+            batch = np.stack(pending.pop(0).get())
+            if i + 2 < len(batches):
+                pending.append(pool.map_async(load, batches[i + 2], chunksize=chunksize))
+            chunks.append(fe(torch.from_numpy(batch)).float().cpu())
+            done += len(batch)
+            print(f"  {done}/{len(paths)}  ({done / (time.time() - t0):.1f} clips/s)", flush=True)
 
     emb = torch.cat(chunks, dim=0)
     args.out.parent.mkdir(parents=True, exist_ok=True)

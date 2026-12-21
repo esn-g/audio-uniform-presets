@@ -54,8 +54,13 @@ class Clap2AudioFe(nn.Module):
         self._patchify = transform_factory(None)
         self._render_sr = int(render_sample_rate)
         self._forward_chunk_size = max(1, int(forward_chunk_size))
+        self._empty_cache = True  # MultiDeviceFe turns this off (it empties once per batch)
         self.model_sample_rate = int(self.model.audio.cfg.sample_rate)
         self.out_features = int(self(torch.zeros(1, self._render_sr)).shape[1])
+
+    @property
+    def preferred_batch_size(self) -> int:
+        return int(self._forward_chunk_size)
 
     def _patchify_batch(self, audio: torch.Tensor) -> dict[str, torch.Tensor]:
         items = [self._patchify((row.unsqueeze(0), self._render_sr)) for row in audio]
@@ -74,6 +79,6 @@ class Clap2AudioFe(nn.Module):
             batch = {k: v.to(device, non_blocking=True) for k, v in batch.items()}
             emb = self.model.encode_audio(batch, normalize=True)
             out.append(emb.float().cpu())
-        if device.type == "cuda":
+        if self._empty_cache and device.type == "cuda":
             torch.cuda.empty_cache()
         return torch.cat(out, dim=0)

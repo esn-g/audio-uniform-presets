@@ -12,7 +12,7 @@
 # NOTE: run names are shared with the main experiments (ns_catcma_nov,
 # dds_catcma_density), so finished main runs are skipped here and vice versa.
 
-DEFAULT_GPU_DEVICES=0
+DEFAULT_GPU_DEVICES=0,1,2,3,4,5,6,7
 MEM_LIMIT="${MEM_LIMIT:-128g}"
 N_ITER="${N_ITER:-250}"
 source "$(dirname "${BASH_SOURCE[0]}")/_common.sh"

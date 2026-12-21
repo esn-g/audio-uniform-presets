@@ -198,6 +198,8 @@ def resolve_crepe_devices(spec: str | None, main_device: str) -> list[str]:
     GPU to give the pool.
 
     * ``"auto"``: every visible CUDA device except the main (CLAP) one.
+    * ``"all"``: every visible CUDA device, the main one included (for when CLAP
+      itself is spread over all GPUs via ``audio_fe.devices``).
     * explicit list (``"1,2"`` / ``"cuda:1,cuda:2"`` / ``"cpu,cpu"``): taken
       as-is, except CUDA indices beyond ``torch.cuda.device_count()`` are
       dropped with a warning rather than crashing the run.
@@ -206,6 +208,10 @@ def resolve_crepe_devices(spec: str | None, main_device: str) -> list[str]:
         return []
 
     spec = str(spec).strip()
+    if spec.lower() == "all":
+        if not torch.cuda.is_available():
+            return []
+        return [f"cuda:{i}" for i in range(torch.cuda.device_count())]
     if spec.lower() == "auto":
         if not torch.cuda.is_available():
             return []

@@ -137,11 +137,24 @@ DDS_BASE=dds_catcma.yaml ./ops/run_dds_bandwidth_sweep.sh
 FIXED_BANDWIDTH=0.25 BUFFERS="5000 10000" ./ops/run_dds_buffer_sweep.sh
 ```
 
-**Multi-GPU pitch:** quality runs expose several GPUs. Inside the container they
-renumber to `cuda:0..k-1`; CLAP takes `cuda:0` and the torchcrepe pitch pool
-(`quality.crepe_devices: auto` in `base.yaml`) spreads over `cuda:1..k-1`,
-running concurrently with the CLAP forward. Exposing a single GPU falls back to
-in-process pitch on the CLAP device (slow at ~1000 renders/iteration).
+**Multi-GPU (defaults tuned for 8x GTX 1080 Ti, 11 GB):** every `ops/` script
+exposes all 8 GPUs (`GPU_DEVICES=…` to change). Inside the container they renumber
+to `cuda:0..k-1`.
+
+- CLAP (`audio_fe.devices: auto`) loads one replica per visible GPU and splits
+  each batch across them: a 1080-clip iteration is 135 clips per GPU, one
+  forward pass each (`clap_forward_chunk_size: 160` is per GPU). `embed_wavs.py`
+  uses the same setting, with batches of chunk x GPUs and `--workers` processes
+  reading WAVs ahead of the GPUs.
+- Quality runs: the torchcrepe pitch pool (`quality.crepe_devices: all`) has one
+  worker per GPU and runs concurrently with the CLAP forward, sharing each card
+  (`crepe_batch_rows: 1536` ~ 4 GB next to ~5-6 GB of CLAP).
+- Both halve their chunk on CUDA OOM and keep going (a warning is printed).
+- Exposing a single GPU falls back to one CLAP model and in-process pitch on it
+  (slow at ~1000 renders/iteration).
+- GTX 1080 Ti is compute capability 6.1 (Pascal). Check that the image's PyTorch
+  build still includes it: `python3 -c "import torch; print(torch.cuda.get_arch_list())"`
+  should list `sm_60` or `sm_61`; newer CUDA 12.8+ wheels have dropped Pascal.
 
 ## Mount data from another host directory
 

@@ -27,11 +27,19 @@ audio_fe:
   clap_checkpoint: checkpoints/630k-audioset-best.pt
   clap_sample_rate: 48000
   clap_enable_fusion: false
-  # HTSAT activation memory scales with chunk rows; 512 peaks ~15 GB on cuda:0.
-  clap_forward_chunk_size: 540
+  # GPUs that each hold a replica of the model; every batch (search iteration or
+  # embed_wavs.py step) is split across them. auto = all visible CUDA devices;
+  # "0,1,2" = explicit; null = only `device`. Tuned for 8x GTX 1080 Ti (11 GB).
+  devices: auto
+  # Rows per forward pass, PER GPU. HTSAT activations are ~28 MB/row (512 rows
+  # peaked ~15 GB), so 160 ~ 5 GB + ~1 GB weights: leaves room for the crepe
+  # pitch worker on the same 11 GB card. A search iteration (30 x 36 = 1080
+  # clips) over 8 GPUs is 135 clips each, i.e. one pass per GPU. On OOM the
+  # chunk is halved automatically.
+  clap_forward_chunk_size: 160
   # CLAP2 only. Sizes: xxs | xs | small | medium | large (hf-hub:laion/clap2-<size>-audioxl-s1B)
   clap2_model: hf-hub:laion/clap2-medium-audioxl-s1B
-  clap2_forward_chunk_size: 128
+  clap2_forward_chunk_size: 128   # per GPU, halved on OOM like the CLAP chunk
 
 # ── PCA (must match the feature extractor) ────────────────────────────────────
 n_pca_dims: 32
@@ -103,15 +111,17 @@ quality:
   crepe_fmin: 50.0
   crepe_fmax: 2006.0          # clamped to torchcrepe.MAX_FMAX at runtime
   crepe_decoder: argmax       # argmax | weighted_argmax | viterbi (viterbi = slow CPU)
-  # CNN rows per forward pass across all files. CREPE full peaks at ~2.5 MB
-  # of live activations per row, so per-pass VRAM ~ 2.5x this value in MB:
-  # 4096 ~ 10 GB (safe on 24 GB; 8192 ~ 20 GB OOM'd on the 24 GB cards).
-  crepe_batch_rows: 8912
+  # CNN rows per forward pass across all files, per pitch worker (one per GPU).
+  # CREPE full peaks at ~2.5 MB of live activations per row, so per-pass VRAM
+  # ~ 2.5x this value in MB: 1536 ~ 4 GB, which fits next to a CLAP replica on
+  # an 11 GB GTX 1080 Ti (4096 ~ 10 GB was the 24 GB-card setting). Halved on OOM.
+  crepe_batch_rows: 1536
   crepe_periodicity_threshold: 0.21
-  # Pitch devices: "auto" = all visible CUDA devices except the main (CLAP)
-  # one, as a persistent worker pool overlapped with the CLAP forward.
-  # Explicit: "1,2" or "cuda:1,cuda:2". null = in-process on the main device.
-  crepe_devices: auto
+  # Pitch devices: a persistent worker pool overlapped with the CLAP forward.
+  # "all" = every visible CUDA device (CLAP runs on all of them too, see
+  # audio_fe.devices); "auto" = all except the main one; explicit "1,2" or
+  # "cuda:1,cuda:2"; null = in-process on the main device.
+  crepe_devices: all
   # Audibility flag: clip stored in archive with audible=1 when LUFS >= this.
   audible_lufs_threshold: -55.0
   # Loudness objective: expit(c*(x-lo)) - expit(c*(x-hi)) over integrated

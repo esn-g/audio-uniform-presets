@@ -10,7 +10,7 @@
 #
 # Safe to re-run: finished experiments (final archive on disk) are skipped.
 
-DEFAULT_GPU_DEVICES=0
+DEFAULT_GPU_DEVICES=0,1,2,3,4,5,6,7
 source "$(dirname "${BASH_SOURCE[0]}")/_common.sh"
 
 for cfg in \

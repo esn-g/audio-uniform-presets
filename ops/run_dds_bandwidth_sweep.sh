@@ -11,7 +11,7 @@
 #   DDS_BASE=dds_catcma.yaml ./ops/run_dds_bandwidth_sweep.sh   # default dds_cma.yaml
 #   FORCE=1 ./ops/run_dds_bandwidth_sweep.sh
 
-DEFAULT_GPU_DEVICES=1
+DEFAULT_GPU_DEVICES=0,1,2,3,4,5,6,7
 BANDWIDTHS="${BANDWIDTHS:-0.15 0.25 0.5 1.0 2.0}"
 SWEEP_N_ITER="${SWEEP_N_ITER:-}"
 DDS_BASE="${DDS_BASE:-dds_cma.yaml}"

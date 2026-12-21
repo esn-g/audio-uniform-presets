@@ -129,7 +129,8 @@ class QualityConfig:
     crepe_periodicity_threshold: float = 0.21
     # Devices for the pitch computation: "auto" = every visible CUDA device
     # except the main (CLAP) one, run as a persistent multi-process pool
-    # overlapped with the CLAP forward; "1,2" / "cuda:1,cuda:2" = explicit
+    # overlapped with the CLAP forward; "all" = every visible CUDA device, the
+    # main one included; "1,2" / "cuda:1,cuda:2" = explicit
     # pool; null / "main" = in-process on the main device (single-GPU path).
     crepe_devices: str | None = "auto"
 

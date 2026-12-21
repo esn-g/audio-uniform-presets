@@ -12,7 +12,7 @@
 #   DDS_BASE=dds_catcma.yaml ./ops/run_dds_buffer_sweep.sh   # default dds_cma.yaml
 #   FORCE=1 ./ops/run_dds_buffer_sweep.sh
 
-DEFAULT_GPU_DEVICES=1
+DEFAULT_GPU_DEVICES=0,1,2,3,4,5,6,7
 FIXED_BANDWIDTH="${FIXED_BANDWIDTH:-0.5}"
 BUFFERS="${BUFFERS:-10000 30000 50000 100000}"
 SWEEP_N_ITER="${SWEEP_N_ITER:-}"
