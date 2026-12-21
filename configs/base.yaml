@@ -43,9 +43,9 @@ audio_fe:
 
 # ── PCA (must match the feature extractor) ────────────────────────────────────
 n_pca_dims: 32
-pca_model_path: data/pca/pca_model_clap.joblib
+pca_model_path: data/pca/pca_uniform_audio_44_1khz.joblib
 embedding_paths:
-  - data/embeddings/32khzClapEmbeddingsTUNEandMIDDLEC.pkl
+  - data/embeddings/30kUniform.pkl
   
 # ── Synth / exclusions ────────────────────────────────────────────────────────
 synth_name: dexed
