@@ -36,7 +36,7 @@ audio_fe:
   # pitch worker on the same 11 GB card. A search iteration (30 x 36 = 1080
   # clips) over 8 GPUs is 135 clips each, i.e. one pass per GPU. On OOM the
   # chunk is halved automatically.
-  clap_forward_chunk_size: 160
+  clap_forward_chunk_size: 256
   # CLAP2 only. Sizes: xxs | xs | small | medium | large (hf-hub:laion/clap2-<size>-audioxl-s1B)
   clap2_model: hf-hub:laion/clap2-medium-audioxl-s1B
   clap2_forward_chunk_size: 128   # per GPU, halved on OOM like the CLAP chunk
@@ -50,12 +50,12 @@ embedding_paths:
 # ── Synth / exclusions ────────────────────────────────────────────────────────
 synth_name: dexed
 dexed_exclusions:
-  - cutoff
-  - resonance
+#  - cutoff removed from exclusions 21 dec 2026
+#  - resonance removed from exclusions 21 dec 2026
   - output
-#  - master_tune_adj removed from exclusions 14 july
+#  - master_tune_adj removed from exclusions 14 july 2026
   - "*_key_sync"
-#  - middle_c removed from exclusions 14 july
+#  - middle_c removed from exclusions 14 july 2026
   - "*_switch"
   - "*_break_point"
   - "*_scale_depth"
