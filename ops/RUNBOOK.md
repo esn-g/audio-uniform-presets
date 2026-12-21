@@ -39,7 +39,7 @@ mkdir -p data/pca data/embeddings data/centroids data/start-archives results
 ## Build the image (only after code changes)
 
 ```bash
-docker build --rm -t eriknord_novelty .
+docker build --rm -t audio-diverse .
 ```
 
 ## Offline prep (before the first run)
@@ -87,11 +87,11 @@ root-owned. Check `id -u` is not `0`; if you started tmux with `sudo tmux`,
 
 ```bash
 docker run --rm --user "$(id -u):$(id -g)" -m=64g --gpus '"device=0,1,2,3,4,5,6,7"' --init \
-  --cpuset-cpus="0-32" \
+  --cpuset-cpus="0-44" \
   -v "$(pwd)/configs:/workspace/configs" \
   -v "$(pwd)/data:/workspace/data" \
   -v "$(pwd)/results:/workspace/results" \
-  eriknord_novelty python3 qd_explore.py --config configs/experiments/cmamae/cmamae_catcma.yaml
+  audio-diverse python3 qd_explore.py --config configs/experiments/cmamae/cmamae_catcma.yaml
 ```
 
 Each experiment YAML sets `run_name:`; output goes to `results/<run_name>/`.

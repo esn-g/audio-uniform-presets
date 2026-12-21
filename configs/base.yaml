@@ -74,7 +74,7 @@ k_neighbors: 15
 novelty_threshold: 0.4
 
 # ── Emitters (pyribs EvolutionStrategyEmitter) ────────────────────────────────
-n_emitters: 30         # independent emitters per run
+n_emitters: 40         # independent emitters per run
 batch_size: 36         # samples per emitter per iteration
 sigma0: 0.1            # initial CMA / catCMA step size
 cma_unbounded: true    # CMA samples in R^n; ParamPostprocessor clips for the synth
@@ -133,14 +133,14 @@ quality:
   objective_scale: 10.0   # max score for each sub-objective
 
 # ── Iterations / logging ──────────────────────────────────────────────────────
-n_iterations: 250
+n_iterations: 1300
 log_every: 1
-checkpoint_every: 1000
+checkpoint_every: 200
 timing_every: 1   # print an avg-per-iteration wall-time breakdown every N iters (0 = off)
 
 # ── Paths / runtime ───────────────────────────────────────────────────────────
 output_dir: results
 run_name: null            # defaults to "<mode>_<operator>_<ranker>" when null
 start_archive_path: null  # optional warm start (see scripts/handcrafted_seed.py)
-n_workers: 30
+n_workers: 40
 device: auto

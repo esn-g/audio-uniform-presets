@@ -1,4 +1,4 @@
-dawdreamer
+dawdreamer == 0.8.0
 joblib
 # laion-clap runtime deps (laion-clap itself installed with --no-deps in Dockerfile)
 braceexpand
