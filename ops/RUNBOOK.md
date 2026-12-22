@@ -91,7 +91,7 @@ docker run --rm --user "$(id -u):$(id -g)" -m=64g --gpus '"device=0,1,2,3,4,5,6,
   -v "$(pwd)/configs:/workspace/configs" \
   -v "$(pwd)/data:/workspace/data" \
   -v "$(pwd)/results:/workspace/results" \
-  audio-diverse python3 qd_explore.py --config configs/experiments/cmamae/cmamae_catcma.yaml
+  audio-diverse python3 qd_explore.py --config configs/experiments/ns/ns_catcma_nov.yaml
 ```
 
 Each experiment YAML sets `run_name:`; output goes to `results/<run_name>/`.
