@@ -26,6 +26,7 @@ numba_cache/
 
 # ── Large data / model weights ──────────
 data/embeddings/
+data/*.sqlite
 checkpoints/*.pt
 checkpoints/*.pth
 
