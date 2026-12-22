@@ -33,6 +33,8 @@ from ribs.archives import ArchiveBase, DensityArchive
 
 from qdexplore.archives.proximity import BoundedProximityArchive
 from qdexplore.archives.cvt import get_or_make_centroids, make_cvt_archive
+from qdexplore.evaluation.features import resolve_device
+from qdexplore.evaluation.multi_device import resolve_fe_devices
 from qdexplore.runio import atomic_save_npz, npz_field
 
 MODES = ("ns", "nslc", "ns-cvt", "cma-mae", "dds")
@@ -169,8 +171,12 @@ def _make_proximity(
     uses_quality: bool,
     seed: int,
 ) -> BoundedProximityArchive:
+    knn_devices = resolve_fe_devices(cfg.get("knn_devices"), resolve_device(cfg))
+    print(f"  k-NN: exact search on {', '.join(knn_devices)}")
     return BoundedProximityArchive(
         measure_ranges=measure_ranges,
+        knn_devices=knn_devices,
+        knn_chunk_rows=int(cfg.get("knn_chunk_rows", 65536)),
         solution_dim=solution_dim,
         measure_dim=measure_dim,
         k_neighbors=int(cfg["k_neighbors"]),

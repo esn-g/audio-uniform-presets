@@ -72,6 +72,10 @@ dexed_exclusions:
 # ── Novelty / NSLC (ProximityArchive) ─────────────────────────────────────────
 k_neighbors: 15
 novelty_threshold: 0.4
+# Exact GPU k-NN for the novelty search (also the dds result store).
+# null = only `device`; auto = split the queries across all visible GPUs; "0,1" = explicit.
+knn_devices: null
+knn_chunk_rows: 65536   # elites per step: 1440 queries x 65536 ~ 0.4 GB VRAM, halved on OOM
 
 # ── Emitters (pyribs EvolutionStrategyEmitter) ────────────────────────────────
 n_emitters: 40         # independent emitters per run

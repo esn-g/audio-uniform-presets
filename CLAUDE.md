@@ -67,7 +67,11 @@ One run is one `(mode, operator, ranker)` combination, built in
 4. **Archives** ([archives/modes.py](qdexplore/archives/modes.py)): `make_archives`
    returns a `ModeArchives`. `archives.archive` ranks, `archives.store` holds the
    elites that get saved.
-   - `ns`: `BoundedProximityArchive` (novelty, zero objective)
+   - `ns`: `BoundedProximityArchive` (novelty, zero objective). Its k-NN is an exact
+     brute-force search on the GPU ([archives/knn.py](qdexplore/archives/knn.py),
+     `knn_devices`) instead of the pyribs KD-tree, so its `add` is a reimplementation
+     of `ProximityArchive.add`. `tests/test_proximity_knn.py` compares it with stock
+     pyribs; run it after a pyribs upgrade.
    - `nslc`: proximity archive with local competition, quality objective
    - `ns-cvt`: elitist CVT, zero objective
    - `cma-mae`: annealed CVT plus an elitist result CVT, quality objective

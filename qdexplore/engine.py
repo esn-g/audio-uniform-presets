@@ -83,12 +83,15 @@ def tell_with_info(
     scheduler: Scheduler,
     objective: np.ndarray | None,
     measures: np.ndarray,
+    timings: dict[str, float] | None = None,
     **fields: np.ndarray,
 ) -> dict:
     """``Scheduler.tell`` replica that returns the ranking archive's add_info.
 
     Identical to :meth:`ribs.schedulers.Scheduler.tell` (batch add mode), except
-    the ``add_info`` dict from ``archive.add`` is returned for logging.
+    the ``add_info`` dict from ``archive.add`` is returned for logging. If
+    ``timings`` is given, the seconds spent in ``archive_add`` (grows with the
+    archive) and ``emitter_tell`` (does not) are written to it.
     """
     if scheduler._last_called != "ask":
         raise RuntimeError("tell_with_info() was called without calling ask().")
@@ -97,7 +100,9 @@ def tell_with_info(
     data = scheduler._validate_tell_data(
         {"objective": objective, "measures": measures, **fields}
     )
+    t_start = time.time()
     add_info = scheduler._add_to_archives(data)
+    t_added = time.time()
 
     pos = 0
     for emitter, n in zip(scheduler._emitters, scheduler._num_emitted, strict=True):
@@ -107,6 +112,8 @@ def tell_with_info(
             add_info={name: arr[pos:end] for name, arr in add_info.items()},
         )
         pos = end
+    if timings is not None:
+        timings.update(archive_add=t_added - t_start, emitter_tell=time.time() - t_added)
     return add_info
 
 
@@ -269,8 +276,9 @@ def run(cfg: dict) -> None:
                     pitch_hz=result.pitch_hz if uses_quality else None,
                     n=len(solutions),
                 )
+                tell_parts: dict[str, float] = {}
                 add_info = tell_with_info(
-                    scheduler, objective, result.measures, **fields,
+                    scheduler, objective, result.measures, timings=tell_parts, **fields,
                 )
                 tell_s = time.time() - t_stage
 
@@ -281,6 +289,7 @@ def run(cfg: dict) -> None:
                     pitch=result.pitch_s,
                     quality=quality_s,
                     tell=tell_s,
+                    **tell_parts,
                     total=time.time() - t_iter0,
                 )
                 timing.maybe_print(itr)
