@@ -10,3 +10,8 @@ __pycache__/
 .DS_Store
 ops/
 .env
+# Runtime caches: copying a host folder over the image's world-writable one makes it
+# root-only, and then `docker run --user` cannot download models into it.
+hf_hub_cache/
+torch_hub_cache/
+numba_cache/
