@@ -23,7 +23,6 @@ import numpy as np
 import torch
 from sklearn.decomposition import PCA
 
-from qdexplore.params import ParamPostprocessor
 from qdexplore.synth import PresetHelper, PresetRenderer, make_preset_renderer
 
 warnings.filterwarnings("ignore", message=".*stft with return_complex.*")
@@ -100,7 +99,6 @@ class EvalResult:
     lufs: np.ndarray            # (B,) integrated loudness; nan if quality disabled
     pitch_hz: np.ndarray        # (B,) torchcrepe median voiced F0; nan if quality disabled
     embeddings: np.ndarray      # (B, D_fe) raw feature-extractor embeddings
-    render_presets: np.ndarray  # (B, n_params) postprocessed vectors actually rendered
     render_s: float = 0.0       # wall time in the multiprocessing render pool
     feature_s: float = 0.0      # wall time in audio_fe forward + PCA transform
     pitch_s: float = 0.0        # wall time in the batched torchcrepe call
@@ -114,7 +112,6 @@ class RenderEngine:
         *,
         cfg: dict,
         preset_helper: PresetHelper,
-        postprocessor: ParamPostprocessor,
         pca: PCA,
         audio_fe: torch.nn.Module,
         device: str,
@@ -129,7 +126,6 @@ class RenderEngine:
         audible_lufs_threshold: float = -55.0,
     ) -> None:
         self.preset_helper = preset_helper
-        self.postprocessor = postprocessor
         self.pca = pca
         self.audio_fe = audio_fe
         self.device = device
@@ -193,8 +189,7 @@ class RenderEngine:
 
     def evaluate(self, solutions: np.ndarray) -> EvalResult:
         n = len(solutions)
-        all_params = self.postprocessor(solutions)
-        work = [(self._param_idx, all_params[i].tolist()) for i in range(n)]
+        work = [(self._param_idx, solutions[i].tolist()) for i in range(n)]
 
         t0 = time.time()
         results = self.pool.map(_render_eval_one, work)
@@ -256,7 +251,6 @@ class RenderEngine:
             lufs=lufs,
             pitch_hz=pitch,
             embeddings=np.asarray(embeddings, dtype=np.float32),
-            render_presets=np.asarray(all_params, dtype=np.float32),
             render_s=render_s,
             feature_s=feature_s,
             pitch_s=pitch_s,

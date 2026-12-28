@@ -45,8 +45,6 @@ def _toy_space():
             np.array([0.0, 0.5, 1.0]),
             np.array([0.0, 0.25, 0.5, 0.75, 1.0]),
         ],
-        continuous_lo=np.full(4, 0.0),
-        continuous_hi=np.full(4, 1.0),
         discrete_ordered=[True, True],
     )
 

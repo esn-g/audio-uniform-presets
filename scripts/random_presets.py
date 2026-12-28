@@ -74,7 +74,6 @@ def main() -> None:
     space = ParamSpace.from_preset_helper(preset_helper)
 
     rng = np.random.default_rng(args.seed)
-    # No ParamPostprocessor here: it would clip continuous params back to their intervals.
     presets = sample_random_presets(space, args.n, rng)
 
     out = args.out or (

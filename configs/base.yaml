@@ -81,7 +81,7 @@ knn_chunk_rows: 65536   # elites per step: 1440 queries x 65536 ~ 0.4 GB VRAM, h
 n_emitters: 40         # independent emitters per run
 batch_size: 36         # samples per emitter per iteration
 sigma0: 0.1            # initial CMA / catCMA step size
-cma_unbounded: true    # CMA samples in R^n; ParamPostprocessor clips for the synth
+cma_unbounded: true    # CMA samples in R^n, clipped to [0, 1] before rendering. false = resample until in [0, 1] (can hang cma)
 mutation_sigma: 0.05   # Gaussian std on continuous params for the `random` emitter
 cat_mutation_prob: 0.05 # per-discrete-parameter mutation probability (`random` emitter)
 selection_rule: mu     # mu for both cma and catcma (catcma cannot honor "filter")

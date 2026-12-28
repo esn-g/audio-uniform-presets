@@ -19,8 +19,6 @@ def _test_space() -> ParamSpace:
             np.array([0.0, 1.0]),                 # ordered bin
             np.array([0.0, 0.33, 0.66, 1.0]),     # unordered cat
         ],
-        continuous_lo=np.array([0.0, 0.45], dtype=np.float64),
-        continuous_hi=np.array([0.5, 1.0], dtype=np.float64),
         discrete_ordered=[True, True, False],
     )
 
@@ -53,10 +51,8 @@ def test_mutate_continuous_only():
     mutate_discrete(child, space, rng, prob=0.0)
     assert np.any(child[:, space.continuous_idx] != parent[:, space.continuous_idx])
     assert np.all(child[:, space.discrete_idx] == parent[:, space.discrete_idx])
-    assert np.all(child[:, 0] >= space.continuous_lo[0])
-    assert np.all(child[:, 0] <= space.continuous_hi[0])
-    assert np.all(child[:, 1] >= space.continuous_lo[1])
-    assert np.all(child[:, 1] <= space.continuous_hi[1])
+    cont = child[:, space.continuous_idx]
+    assert cont.min() >= 0.0 and cont.max() <= 1.0
 
 
 def test_mutate_discrete_only():
@@ -91,14 +87,15 @@ def test_unordered_cat_differs():
     assert child[0, 4] != parent[0, 4]
 
 
-def test_continuous_respects_narrow_interval():
+def test_continuous_covers_full_unit_range():
     space = _test_space()
     rng = np.random.default_rng(4)
-    parent = np.full((100, space.n_params), 0.25)
-    child = parent.copy()
-    mutate_continuous(child, space, rng, sigma=0.2)
-    assert np.all(child[:, 0] <= 0.5 + 1e-12)
-    assert np.all(child[:, 0] >= 0.0 - 1e-12)
+    child = np.full((500, space.n_params), 0.5)
+    mutate_continuous(child, space, rng, sigma=0.5)
+    cont = child[:, space.continuous_idx]
+    # Reaches both ends and never leaves [0, 1].
+    np.testing.assert_array_equal(cont.min(axis=0), 0.0)
+    np.testing.assert_array_equal(cont.max(axis=0), 1.0)
 
 
 def test_sample_uniform_discrete_levels():

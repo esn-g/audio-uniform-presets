@@ -40,7 +40,7 @@ class RandomEmitter(EmitterBase):
     """Mutate elites sampled from the store: continuous Gaussian + discrete jumps.
 
     Continuous parameters (true ``num`` with ``cardinality==-1``) receive
-    zero-mean Gaussian noise clipped to each parameter interval. Each discrete
+    zero-mean Gaussian noise clipped to ``[0, 1]``. Each discrete
     parameter is mutated independently with probability ``cat_mutation_prob``:
     adjacent index step for ordered discretes, uniform other value for
     unordered categoricals. Cold start uses categorical-aware uniform sampling.
@@ -96,7 +96,7 @@ class UniformEmitter(EmitterBase):
 
     Continuous params are drawn from ``[0, 1]``; each discrete param is drawn
     uniformly over its ``cat_values`` (categorical-aware, matching how catCMA
-    treats discretes), so the ``ParamPostprocessor`` snap is a no-op there.
+    treats discretes).
     """
 
     def __init__(

@@ -67,7 +67,7 @@ from qdexplore.evaluation.features import build_audio_fe, resolve_device
 from qdexplore.evaluation.pca import get_or_train_pca
 from qdexplore.evaluation.quality import QualityConfig, combined_quality
 from qdexplore.evaluation.render import RenderEngine
-from qdexplore.params import ParamPostprocessor, ParamSpace
+from qdexplore.params import ParamSpace, remove_excluded_categories
 from qdexplore.runio import GracefulKiller, IterationLogger, TimingTracker
 from qdexplore.synth import PresetHelper, parameter_spec
 
@@ -148,7 +148,6 @@ def run(cfg: dict) -> None:
 
     # 2. Synth ------------------------------------------------------------
     preset_helper = PresetHelper(str(cfg["synth_name"]), tuple(cfg["dexed_exclusions"]))
-    postprocessor = ParamPostprocessor(preset_helper)
     param_spec = parameter_spec(preset_helper)  # stored in every saved archive
     space = ParamSpace.from_preset_helper(preset_helper)
     n_params = preset_helper.num_used_parameters
@@ -186,7 +185,6 @@ def run(cfg: dict) -> None:
     render_engine = RenderEngine(
         cfg=cfg,
         preset_helper=preset_helper,
-        postprocessor=postprocessor,
         pca=pca,
         audio_fe=audio_fe,
         device=device,
@@ -247,6 +245,10 @@ def run(cfg: dict) -> None:
 
                 t_stage = time.time()
                 solutions = scheduler.ask()
+                # In-place on the scheduler's own array, so the archive stores what is rendered.
+                # Dexed does not clamp: out-of-range values (cma) can give NaN audio.
+                np.clip(solutions, 0.0, 1.0, out=solutions)
+                remove_excluded_categories(solutions, space)
                 ask_s = time.time() - t_stage
 
                 result = render_engine.evaluate(solutions)

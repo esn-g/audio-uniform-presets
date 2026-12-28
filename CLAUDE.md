@@ -53,8 +53,11 @@ One run is one `(mode, operator, ranker)` combination, built in
    archive bounds.
 2. **Synth** ([synth.py](qdexplore/synth.py)): importing it puts `lib/` on
    `sys.path`. `PresetHelper` applies `dexed_exclusions` (glob patterns).
-   `ParamPostprocessor` / `ParamSpace` ([params.py](qdexplore/params.py)) clip and
-   snap continuous and categorical parameters.
+   `ParamSpace` ([params.py](qdexplore/params.py)) holds the continuous / categorical
+   layout. After `scheduler.ask()` the engine clips solutions to [0, 1] (Dexed does not
+   clamp, and can return NaN audio) and `remove_excluded_categories` keeps LFO sample &
+   hold out. Both are in-place, so the archived `presets` are what was rendered. The
+   narrower `interval`s in `dexed.py` are not used by the search.
 3. **Audio FE** ([evaluation/features.py](qdexplore/evaluation/features.py)):
    `audio_fe.type: clap` (LAION-CLAP, 512-d, with a fast forward path that bypasses
    the `laion_clap` per-row loops) or `clap2` (open_clip, 640-d for the medium
