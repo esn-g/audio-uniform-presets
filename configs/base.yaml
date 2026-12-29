@@ -145,14 +145,15 @@ quality:
   objective_scale: 10.0   # max score for each sub-objective
 
 # ── Iterations / logging ──────────────────────────────────────────────────────
-n_iterations: 1300
+n_iterations: 1400
 log_every: 1
 checkpoint_every: 200
-timing_every: 1   # print an avg-per-iteration wall-time breakdown every N iters (0 = off)
+timing_every: 3   # print an avg-per-iteration wall-time breakdown every N iters (0 = off)
 
 # ── Paths / runtime ───────────────────────────────────────────────────────────
 output_dir: results
 run_name: null            # defaults to "<mode>_<operator>_<ranker>" when null
 start_archive_path: null  # optional warm start (see scripts/handcrafted_seed.py)
-n_workers: 40
+n_workers: 44
 device: auto
+
