@@ -336,6 +336,31 @@ def test_scheduler_smoke_baselines(operator, tmp_path):
     _run_combo("ns", "nov", operator, tmp_path)
 
 
+@pytest.mark.parametrize("mode", ["ns", "nslc", "ns-cvt", "cma-mae", "dds"])
+def test_embedding_as_measures_is_stored_once(mode, tmp_path):
+    """measure_space: clap passes embedding_dim=None: no ``clap`` field, lossless measures."""
+    archives = make_archives(
+        mode, solution_dim=N_PARAMS, measure_dim=EMBEDDING_DIM, embedding_dim=None,
+        measure_ranges=[(-1.0, 1.0)] * EMBEDDING_DIM, cfg=_base_cfg(tmp_path),
+        centroid_dir=tmp_path / "centroids", seed=3,
+    )
+    rng = np.random.default_rng(2)
+    emb = rng.normal(size=(20, EMBEDDING_DIM)).astype(np.float32)
+    emb /= np.linalg.norm(emb, axis=1, keepdims=True)
+    fields = archive_add_fields(
+        archives.store, embeddings=emb, audible=np.ones(20, dtype=np.int8), n=20
+    )
+    assert "clap" not in fields
+    archives.store.add(rng.uniform(size=(20, N_PARAMS)), np.ones(20), emb, **fields)
+    out = save_archive(archives.store, tmp_path / "out", mode)
+    with np.load(out) as z:
+        assert "clap" not in z
+        assert len(z["measures"]) > 0
+        assert set(map(tuple, z["measures"].astype(np.float32))) <= set(map(tuple, emb))
+        if mode in ("ns", "nslc", "dds"):
+            assert z["measures"].dtype == np.float32
+
+
 def test_seed_archive_and_x0_pool(tmp_path):
     """seed_archive fills the store and legacy archives without clap work."""
     archives = _make("nslc", tmp_path)

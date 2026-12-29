@@ -92,7 +92,7 @@ def _render_eval_one(args: tuple) -> tuple[np.ndarray, float, float, float]:
 class EvalResult:
     """Output of ``RenderEngine.evaluate`` for a batch of raw param vectors."""
 
-    measures: np.ndarray        # (B, n_pca_dims) PCA-projected embeddings
+    measures: np.ndarray        # (B, measure_dim) PCA-projected embeddings, or the embeddings
     rms: np.ndarray             # (B,)
     peak_dbfs: np.ndarray       # (B,) peak amplitude in dBFS
     audible: np.ndarray         # (B,) bool — peak dBFS >= audible threshold
@@ -112,7 +112,7 @@ class RenderEngine:
         *,
         cfg: dict,
         preset_helper: PresetHelper,
-        pca: PCA,
+        pca: PCA | None,
         audio_fe: torch.nn.Module,
         device: str,
         n_workers: int,
@@ -225,7 +225,8 @@ class RenderEngine:
         audio_batch = torch.from_numpy(audio_np)
         with torch.no_grad():
             embeddings = self.audio_fe(audio_batch).numpy()
-        measures = self.pca.transform(embeddings)
+        # No PCA (measure_space: clap): the embedding itself is the measure vector.
+        measures = embeddings if self.pca is None else self.pca.transform(embeddings)
         feature_s = time.time() - t0
         if self.device.startswith("cuda") and torch.cuda.is_available():
             torch.cuda.empty_cache()

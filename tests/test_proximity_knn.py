@@ -67,6 +67,25 @@ def test_write_overwrites_and_grows():
     np.testing.assert_allclose(dists, 0.0)
 
 
+@pytest.mark.parametrize("devices", DEVICES, ids=lambda d: f"{d[0]}x{len(d)}")
+def test_full_embedding_space_across_blocks(devices):
+    """measure_space: clap: 512-d unit float32 rows, appended and overwritten over many blocks."""
+    rng = np.random.default_rng(6)
+    unit = lambda n: (lambda x: x / np.linalg.norm(x, axis=1, keepdims=True))(
+        rng.normal(size=(n, 512)).astype(np.float32))
+    rows, queries = unit(1000), unit(20)
+    index = TorchKnn(512, lambda idx: rows[idx], devices=devices, chunk_rows=64)
+    for lo in range(0, 1000, 150):
+        index.write(np.arange(lo, min(lo + 150, 1000)), rows[lo : lo + 150])
+    changed = np.array([999, 0, 63, 64, 500])  # unsorted, on block edges
+    rows[changed] = unit(5)
+    index.write(changed, rows[changed])
+    dists, indices = index.query(queries, k=15)
+    ref_dists, ref_indices = KDTree(rows.astype(np.float64)).query(queries, k=15)
+    np.testing.assert_array_equal(indices, ref_indices)
+    np.testing.assert_allclose(dists, ref_dists, rtol=1e-6)
+
+
 def test_exact_ties_resolve_to_oldest_row():
     rows = np.zeros((40, DIM))
     _, indices = _index(rows).query(np.ones((2, DIM)), k=3)

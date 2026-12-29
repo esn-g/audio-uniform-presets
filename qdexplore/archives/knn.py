@@ -26,26 +26,38 @@ MARGIN = 17
 
 
 class _Shard:
-    """A full copy of the stored rows on one device."""
+    """A full copy of the stored rows on one device.
+
+    Rows live in fixed-size blocks, so growing never copies them or needs room for a
+    second copy (which matters for 512-d measures, ~2 GB per million rows).
+    """
 
     def __init__(self, dim: int, device: str, chunk_rows: int) -> None:
         self.device = torch.device(device)
         self.chunk_rows = chunk_rows
-        self._x = torch.empty((0, dim), dtype=torch.float32, device=self.device)
-        self._sq = torch.empty(0, dtype=torch.float32, device=self.device)
+        self._dim = dim
+        self._block_rows = chunk_rows
+        self._blocks: list[tuple[torch.Tensor, torch.Tensor]] = []  # (rows, squared norms)
 
-    def write(self, indices: np.ndarray, rows: np.ndarray, n_old: int, n_new: int) -> None:
-        if n_new > len(self._x):
-            capacity = max(n_new, 2 * len(self._x), 1024)
-            x = torch.empty((capacity, self._x.shape[1]), dtype=torch.float32, device=self.device)
-            sq = torch.empty(capacity, dtype=torch.float32, device=self.device)
-            x[:n_old] = self._x[:n_old]
-            sq[:n_old] = self._sq[:n_old]
-            self._x, self._sq = x, sq
+    def write(self, indices: np.ndarray, rows: np.ndarray, n_new: int) -> None:
+        size = self._block_rows
+        while len(self._blocks) * size < n_new:
+            self._blocks.append((
+                torch.empty((size, self._dim), dtype=torch.float32, device=self.device),
+                torch.empty(size, dtype=torch.float32, device=self.device),
+            ))
         idx = torch.as_tensor(indices, dtype=torch.int64, device=self.device)
         new = torch.from_numpy(np.array(rows, dtype=np.float32)).to(self.device)
-        self._x[idx] = new
-        self._sq[idx] = new.square().sum(dim=1)
+        new_sq = new.square().sum(dim=1)
+        block = idx // size
+        for b in block.unique().tolist():
+            here = block == b
+            x, sq = self._blocks[b]
+            x[idx[here] - b * size] = new[here]
+            sq[idx[here] - b * size] = new_sq[here]
+
+    def clear(self) -> None:
+        self._blocks = []
 
     @torch.no_grad()
     def shortlist(self, queries: np.ndarray, k: int, n: int) -> np.ndarray:
@@ -67,13 +79,16 @@ class _Shard:
 
     def _scan(self, q: torch.Tensor, k: int, n: int) -> torch.Tensor:
         best_d, best_i = [], []
-        for lo in range(0, n, self.chunk_rows):
-            hi = min(lo + self.chunk_rows, n)
-            # ||q - x||^2 without ||q||^2, which is constant per query.
-            d = torch.addmm(self._sq[lo:hi], q, self._x[lo:hi].T, alpha=-2.0)
-            d, i = d.topk(min(k, hi - lo), dim=1, largest=False, sorted=False)
-            best_d.append(d)
-            best_i.append(i + lo)
+        for b, (x, sq) in enumerate(self._blocks):
+            start = b * self._block_rows
+            n_here = min(self._block_rows, n - start)
+            for lo in range(0, n_here, self.chunk_rows):
+                hi = min(lo + self.chunk_rows, n_here)
+                # ||q - x||^2 without ||q||^2, which is constant per query.
+                d = torch.addmm(sq[lo:hi], q, x[lo:hi].T, alpha=-2.0)
+                d, i = d.topk(min(k, hi - lo), dim=1, largest=False, sorted=False)
+                best_d.append(d)
+                best_i.append(i + start + lo)
         d, i = torch.cat(best_d, dim=1), torch.cat(best_i, dim=1)
         return i.gather(1, d.topk(k, dim=1, largest=False, sorted=False).indices)
 
@@ -87,8 +102,9 @@ class TorchKnn:
             re-rank the shortlist, so no second host copy is kept here).
         devices: Every device holds all rows and answers an equal share of the
             queries. ``["cpu"]`` works too (multi-threaded by torch).
-        chunk_rows: Stored rows scanned per step. Peak memory per device is about
-            ``4 bytes * queries * chunk_rows``; halved on CUDA OOM.
+        chunk_rows: Stored rows scanned per step, and rows allocated at a time. A scan
+            needs about ``4 bytes * queries * chunk_rows`` per device on top of the
+            stored rows (``4 bytes * dim`` each); halved on CUDA OOM.
     """
 
     def __init__(
@@ -109,12 +125,14 @@ class TorchKnn:
 
     def clear(self) -> None:
         self._n = 0
+        for shard in self._shards:
+            shard.clear()
 
     def write(self, indices: np.ndarray, rows: np.ndarray) -> None:
         """Set ``rows`` at ``indices``; new indices must extend the index without gaps."""
         n_new = max(self._n, int(np.max(indices)) + 1)
         for shard in self._shards:
-            shard.write(indices, rows, self._n, n_new)
+            shard.write(indices, rows, n_new)
         self._n = n_new
 
     def query(self, x: np.ndarray, k: int = 1) -> tuple[np.ndarray, np.ndarray]:

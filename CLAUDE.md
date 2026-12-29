@@ -50,7 +50,8 @@ One run is one `(mode, operator, ranker)` combination, built in
 1. **PCA** ([evaluation/pca.py](qdexplore/evaluation/pca.py)): `get_or_train_pca`
    loads `pca_model_path`, or trains it from `embedding_paths` (torch `.pkl`
    `(N, D)` tensors) and caches `{pca, ranges}` as joblib. The ranges become the
-   archive bounds.
+   archive bounds. `measure_space: clap` skips this step: the measures are then the full
+   embedding, with bounds [-1, 1].
 2. **Synth** ([synth.py](qdexplore/synth.py)): importing it puts `lib/` on
    `sys.path`. `PresetHelper` applies `dexed_exclusions` (glob patterns).
    `ParamSpace` ([params.py](qdexplore/params.py)) holds the continuous / categorical
@@ -112,6 +113,8 @@ One run is one `(mode, operator, ranker)` combination, built in
   - Column `j` of `presets` is internal parameter `param_included_idx[j]`.
   - These indices are internal ones (from `lib/src/data/synths/dexed.py`), not
     plugin indices.
+  - `measure_space` is `pca` or `clap`. With `clap`, `measures` is the embedding and
+    there is no separate `clap` array.
 - Per-iteration metrics from `IterationLogger` (`metrics*` files).
 - Writes are atomic (`runio.atomic_save_npz`). SIGINT/SIGTERM (`GracefulKiller`)
   finishes the current iteration and saves once.

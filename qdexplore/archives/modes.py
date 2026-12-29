@@ -156,7 +156,7 @@ def _quality_extra_fields(embedding_dim: int | None = None, *, uses_quality: boo
     return fields
 
 
-def _proximity_extra_fields(embedding_dim: int, *, uses_quality: bool = False) -> dict:
+def _proximity_extra_fields(embedding_dim: int | None, *, uses_quality: bool = False) -> dict:
     return _quality_extra_fields(embedding_dim, uses_quality=uses_quality)
 
 
@@ -164,7 +164,7 @@ def _make_proximity(
     *,
     solution_dim: int,
     measure_dim: int,
-    embedding_dim: int,
+    embedding_dim: int | None,
     measure_ranges,
     cfg: dict,
     local_competition: bool,
@@ -183,13 +183,15 @@ def _make_proximity(
         novelty_threshold=float(cfg["novelty_threshold"]),
         local_competition=local_competition,
         extra_fields=_proximity_extra_fields(embedding_dim, uses_quality=uses_quality),
+        # Measures that are the (float32) embedding itself gain nothing from float64.
+        measures_dtype=np.float32 if embedding_dim is None else np.float64,
         seed=seed,
     )
 
 
-def _cvt_extra_fields(embedding_dim: int, cfg: dict, *, uses_quality: bool) -> dict:
+def _cvt_extra_fields(embedding_dim: int | None, cfg: dict, *, uses_quality: bool) -> dict:
     extra_fields = _quality_extra_fields(uses_quality=uses_quality)
-    if bool(cfg.get("store_clap", True)):
+    if embedding_dim is not None and bool(cfg.get("store_clap", True)):
         extra_fields["clap"] = (int(embedding_dim), np.float32)
     return extra_fields
 
@@ -200,7 +202,7 @@ def _make_elitist_cvt(
     measure_ranges,
     cfg: dict,
     centroid_dir: Path,
-    embedding_dim: int,
+    embedding_dim: int | None,
     uses_quality: bool,
     seed: int,
     safe_restart: bool,
@@ -230,14 +232,18 @@ def make_archives(
     *,
     solution_dim: int,
     measure_dim: int,
-    embedding_dim: int,
+    embedding_dim: int | None,
     measure_ranges,
     cfg: dict,
     centroid_dir: Path,
     seed: int = 42,
     ranker: str | None = None,
 ) -> ModeArchives:
-    """Build the (ranking, result) archives for a mode from config."""
+    """Build the (ranking, result) archives for a mode from config.
+
+    ``embedding_dim=None`` leaves out the ``clap`` field: with ``measure_space: clap``
+    the measures already are the embedding.
+    """
     mode = mode.lower()
     uses_quality = mode_uses_quality(mode)
     ranker = resolve_ranker(mode, ranker)

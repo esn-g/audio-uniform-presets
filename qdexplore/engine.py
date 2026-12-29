@@ -1,7 +1,7 @@
 """QD encoding-space explorer.
 
-A single, config-driven engine for exploring PCA-reduced CLAP audio
-embedding space with Quality-Diversity. One run = one ``(mode, operator, ranker)``
+A single, config-driven engine for exploring CLAP audio embedding space (PCA-reduced
+or full, see ``measure_space``) with Quality-Diversity. One run = one ``(mode, operator, ranker)``
 cell:
 
     mode     in {ns, nslc, ns-cvt, cma-mae, dds}   (archives/modes.py)
@@ -139,16 +139,21 @@ def run(cfg: dict) -> None:
     print(f"=== QD explorer: mode={mode_name} operator={operator_name} ranker={ranker_name} ===")
     print(f"Device: {device} | workers: {n_workers} | out: {output_dir}\n")
 
-    # 1. PCA --------------------------------------------------------------
-    n_pca_dims = int(cfg["n_pca_dims"])
-    pca_path = SCRIPT_DIR / cfg["pca_model_path"]
-    embedding_paths = [str(SCRIPT_DIR / p if not os.path.isabs(p) else p)
-                       for p in cfg["embedding_paths"]]
-    pca, measure_ranges = get_or_train_pca(pca_path, embedding_paths, n_pca_dims)
+    # 1. PCA (skipped when searching the full embedding space) ------------
+    measure_space = str(cfg.get("measure_space", "pca")).lower()
+    if measure_space not in ("pca", "clap"):
+        raise ValueError(f"measure_space must be 'pca' or 'clap', got {measure_space!r}")
+    pca = None
+    if measure_space == "pca":
+        measure_dim = int(cfg["n_pca_dims"])
+        pca_path = SCRIPT_DIR / cfg["pca_model_path"]
+        embedding_paths = [str(SCRIPT_DIR / p if not os.path.isabs(p) else p)
+                           for p in cfg["embedding_paths"]]
+        pca, measure_ranges = get_or_train_pca(pca_path, embedding_paths, measure_dim)
 
     # 2. Synth ------------------------------------------------------------
     preset_helper = PresetHelper(str(cfg["synth_name"]), tuple(cfg["dexed_exclusions"]))
-    param_spec = parameter_spec(preset_helper)  # stored in every saved archive
+    param_spec = parameter_spec(preset_helper)  # metadata stored in every saved archive
     space = ParamSpace.from_preset_helper(preset_helper)
     n_params = preset_helper.num_used_parameters
     print(f"Used params: {n_params} (continuous={space.n_continuous}, "
@@ -158,21 +163,29 @@ def run(cfg: dict) -> None:
     fe_type = (cfg.get("audio_fe", {}) or {}).get("type", "clap")
     print(f"Loading {fe_type.upper()} audio model on {device}...")
     audio_fe = build_audio_fe(cfg, device, int(cfg["sample_rate"]))
-    pca_in = int(getattr(pca, "n_features_in_", audio_fe.out_features))
-    if pca_in != int(audio_fe.out_features):
-        raise ValueError(
-            f"PCA at {pca_path} expects {pca_in}-d embeddings but audio_fe "
-            f"type={fe_type!r} produces {audio_fe.out_features}-d. Build the PCA "
-            "from embeddings of the same extractor (scripts/embed_wavs.py, then "
-            "scripts/build_pca.py) and point pca_model_path / embedding_paths at it."
-        )
+    embedding_dim = int(audio_fe.out_features)
+    if pca is None:
+        # Embeddings are L2-normalized, so every coordinate lies in [-1, 1].
+        measure_dim = embedding_dim
+        measure_ranges = [(-1.0, 1.0)] * measure_dim
+    else:
+        pca_in = int(getattr(pca, "n_features_in_", embedding_dim))
+        if pca_in != embedding_dim:
+            raise ValueError(
+                f"PCA at {pca_path} expects {pca_in}-d embeddings but audio_fe "
+                f"type={fe_type!r} produces {embedding_dim}-d. Build the PCA "
+                "from embeddings of the same extractor (scripts/embed_wavs.py, then "
+                "scripts/build_pca.py) and point pca_model_path / embedding_paths at it."
+            )
+    print(f"Measure space: {measure_space} ({measure_dim}-d)")
+    param_spec["measure_space"] = np.array(measure_space)
 
     # 4. Archives ---------------------------------------------------------
     archives = make_archives(
         mode_name,
         solution_dim=n_params,
-        measure_dim=n_pca_dims,
-        embedding_dim=int(audio_fe.out_features),
+        measure_dim=measure_dim,
+        embedding_dim=None if pca is None else embedding_dim,
         measure_ranges=measure_ranges,
         cfg=cfg,
         centroid_dir=SCRIPT_DIR / cfg.get("centroid_dir", "data/centroids"),
@@ -200,7 +213,7 @@ def run(cfg: dict) -> None:
     )
 
     # 6. Optional start-archive seeding (before emitters so x0 can use it) -
-    x0_pool = _maybe_seed(cfg, archives)
+    x0_pool = _maybe_seed(cfg, archives, measure_space, measure_dim)
 
     # 7. Emitters + scheduler ---------------------------------------------
     emitters = make_emitters(
@@ -327,7 +340,9 @@ def run(cfg: dict) -> None:
           f"{len(archives.store)} elites | {itr} iters | {elapsed:.0f}s")
 
 
-def _maybe_seed(cfg: dict, archives: ModeArchives) -> np.ndarray | None:
+def _maybe_seed(
+    cfg: dict, archives: ModeArchives, measure_space: str, measure_dim: int,
+) -> np.ndarray | None:
     """Seed the elite store from a start archive; returns presets for ES x0."""
     sap = cfg.get("start_archive_path")
     if not sap:
@@ -337,6 +352,13 @@ def _maybe_seed(cfg: dict, archives: ModeArchives) -> np.ndarray | None:
         print(f"No start archive at {path} — cold start.")
         return None
     presets, objectives, measures, clap, audible = load_start_archive_npz(path)
+    if measure_space == "clap" and clap is not None:
+        measures = clap  # e.g. an archive from a PCA run
+    if measures.shape[1] != measure_dim:
+        raise ValueError(
+            f"Start archive {path} has {measures.shape[1]}-d measures but this run "
+            f"(measure_space: {measure_space}) needs {measure_dim}-d."
+        )
     n_added = seed_mode_archives(
         archives,
         solutions=presets,

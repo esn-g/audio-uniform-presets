@@ -1,0 +1,8 @@
+# ns_catcma_nov in the full 512-d CLAP space instead of the PCA space.
+extends: ../../base.yaml
+run_name: ns_catcma_nov_clapspace
+mode: ns
+operator: catcma
+ranker: nov
+measure_space: clap
+novelty_threshold: 0.52   # gave the archive size of 0.4 in a 32-d PCA on 1765 Dexed sounds
