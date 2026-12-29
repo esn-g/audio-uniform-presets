@@ -5,7 +5,7 @@
 # end with `qd_summary` (its status is the script's exit status).
 #
 # Env overrides (all optional):
-#   IMAGE=eriknord_novelty    Docker image (build: see ops/RUNBOOK.md)
+#   IMAGE=audio-diverse    Docker image (build: see ops/RUNBOOK.md)
 #   GPU_DEVICES=0,1           host GPUs to expose (GPU_DEVICE=… also accepted)
 #   NO_GPU=1                  no --gpus flag (CPU-only host)
 #   MEM_LIMIT=64g  CPUSET=0-32
@@ -16,7 +16,7 @@
 
 set -uo pipefail
 
-IMAGE="${IMAGE:-eriknord_novelty}"
+IMAGE="${IMAGE:-audio-diverse}"
 NO_GPU="${NO_GPU:-0}"
 MEM_LIMIT="${MEM_LIMIT:-64g}"
 CPUSET="${CPUSET:-0-32}"

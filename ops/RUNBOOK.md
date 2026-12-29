@@ -56,7 +56,7 @@ python3 scripts/handcrafted_seed.py --config configs/base.yaml
 # Same thing inside the container:
 docker run --rm --user "$(id -u):$(id -g)" \
   -v "$(pwd)/configs:/workspace/configs" -v "$(pwd)/data:/workspace/data" \
-  eriknord_novelty python3 scripts/build_pca.py --config configs/base.yaml
+  audio-diverse python3 scripts/build_pca.py --config configs/base.yaml
 ```
 
 ## Using CLAP2 instead of LAION-CLAP

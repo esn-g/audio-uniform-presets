@@ -15,7 +15,7 @@ Real runs happen in Docker on a multi-GPU server; [ops/RUNBOOK.md](ops/RUNBOOK.m
 is the source of truth for the build, the bind mounts and the batch scripts.
 
 ```bash
-docker build --rm -t eriknord_novelty .
+docker build --rm -t audio-diverse .
 python3 qd_explore.py --config configs/experiments/ns/ns_cma_nov.yaml   # or: python3 -m qdexplore --config ...
 ./ops/run_all_ns_dds.sh       # diversity-only batch;  ./ops/run_all_quality.sh for quality modes
 ```
